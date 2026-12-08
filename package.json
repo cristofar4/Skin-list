@@ -1,0 +1,16 @@
+{
+  "name": "skins-list",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Glassmorphic skins catalog with interactive 3D characters and a cinematic trailer.",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "^5.1.1",
+    "@fontsource/lexend": "^5.1.1",
+    "esbuild": "^0.24.2",
+    "three": "^0.170.0"
+  }
+}
