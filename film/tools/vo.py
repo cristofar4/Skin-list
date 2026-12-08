@@ -10,16 +10,24 @@ from kokoro_onnx import Kokoro
 
 # each line: key, [phrase, pause seconds, phrase, ...], speed (lower is slower)
 LINES = [
-    ("l1", ["Remember the first skin you ever wore?"], 0.8),
-    ("l2", ["The one that made you feel", 0.42, "unstoppable."], 0.78),
-    ("l3", ["We kept every one of those moments."], 0.82),
-    ("l4", ["Skins List.", 0.5, "Every character.", 0.3, "Every outfit.", 0.35, "All in one glass case."], 0.82),
-    ("l5", ["Step closer.", 0.4, "They don't just stand there.", 0.35, "They move."], 0.84),
-    ("l6", ["Browse the whole collection.", 0.3, "Search it, filter it,", 0.15, "and see every skin up close."], 0.88),
-    ("l7", ["See what's trending,", 0.2, "the moment it drops."], 0.86),
-    ("l8", ["Your profile.", 0.25, "Your progress.", 0.3, "And a checkout that takes one tap."], 0.86),
-    ("l9", ["And yes.", 0.45, "They have attitude."], 0.8),
-    ("l10", ["Skins List.", 0.55, "Find the one that feels like you."], 0.78),
+    ("s1", ["This is Skins List."], 0.84),
+    ("s2", ["Every character and every outfit,", 0.12, "in one glass case."], 0.9),
+    ("s3", ["Pick a skin,", 0.1, "and it steps right out of the screen."], 0.9),
+    ("s4a", ["Make it wave."], 0.9),
+    ("s4b", ["Dance."], 0.9),
+    ("s4c", ["Spin."], 0.9),
+    ("s4d", ["Or strike a pose."], 0.88),
+    ("s5a", ["Browse the whole collection."], 0.9),
+    ("s5b", ["Search it."], 0.9),
+    ("s5c", ["Filter it."], 0.9),
+    ("s6", ["Open any skin up close,", 0.1, "and add it to your cart."], 0.92),
+    ("s7a", ["See what's trending,"], 0.9),
+    ("s7b", ["and count down to the next drop."], 0.9),
+    ("s8", ["Your profile,", 0.08, "your progress,", 0.08, "your settings."], 0.9),
+    ("s9", ["And a checkout that takes one tap."], 0.88),
+    ("s10", ["On your desktop,", 0.12, "or in your pocket."], 0.88),
+    ("s11a", ["Skins List."], 0.8),
+    ("s11b", ["Find the one that feels like you."], 0.8),
 ]
 
 def trim(x, sr, thr=0.008, pad=0.06):

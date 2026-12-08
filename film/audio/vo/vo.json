@@ -1,42 +1,74 @@
 {
- "l1": {
-  "text": "Remember the first skin you ever wore?",
-  "dur": 2.226
+ "s1": {
+  "text": "This is Skins List.",
+  "dur": 1.282
  },
- "l2": {
-  "text": "The one that made you feel unstoppable.",
-  "dur": 3.102
+ "s2": {
+  "text": "Every character and every outfit, in one glass case.",
+  "dur": 3.298
  },
- "l3": {
-  "text": "We kept every one of those moments.",
-  "dur": 1.968
+ "s3": {
+  "text": "Pick a skin, and it steps right out of the screen.",
+  "dur": 2.667
  },
- "l4": {
-  "text": "Skins List. Every character. Every outfit. All in one glass case.",
-  "dur": 5.75
+ "s4a": {
+  "text": "Make it wave.",
+  "dur": 0.886
  },
- "l5": {
-  "text": "Step closer. They don't just stand there. They move.",
-  "dur": 3.847
+ "s4b": {
+  "text": "Dance.",
+  "dur": 0.638
  },
- "l6": {
-  "text": "Browse the whole collection. Search it, filter it, and see every skin up close.",
-  "dur": 4.829
+ "s4c": {
+  "text": "Spin.",
+  "dur": 0.618
  },
- "l7": {
-  "text": "See what's trending, the moment it drops.",
-  "dur": 2.567
+ "s4d": {
+  "text": "Or strike a pose.",
+  "dur": 1.176
  },
- "l8": {
-  "text": "Your profile. Your progress. And a checkout that takes one tap.",
-  "dur": 4.554
+ "s5a": {
+  "text": "Browse the whole collection.",
+  "dur": 1.433
  },
- "l9": {
-  "text": "And yes. They have attitude.",
-  "dur": 2.591
+ "s5b": {
+  "text": "Search it.",
+  "dur": 0.717
  },
- "l10": {
-  "text": "Skins List. Find the one that feels like you.",
-  "dur": 3.728
+ "s5c": {
+  "text": "Filter it.",
+  "dur": 0.785
+ },
+ "s6": {
+  "text": "Open any skin up close, and add it to your cart.",
+  "dur": 2.789
+ },
+ "s7a": {
+  "text": "See what's trending,",
+  "dur": 1.039
+ },
+ "s7b": {
+  "text": "and count down to the next drop.",
+  "dur": 1.591
+ },
+ "s8": {
+  "text": "Your profile, your progress, your settings.",
+  "dur": 2.85
+ },
+ "s9": {
+  "text": "And a checkout that takes one tap.",
+  "dur": 1.919
+ },
+ "s10": {
+  "text": "On your desktop, or in your pocket.",
+  "dur": 2.358
+ },
+ "s11a": {
+  "text": "Skins List.",
+  "dur": 1.037
+ },
+ "s11b": {
+  "text": "Find the one that feels like you.",
+  "dur": 1.91
  }
 }

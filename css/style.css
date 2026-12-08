@@ -376,6 +376,7 @@ button{font:inherit;color:inherit}
 .small{color:var(--dim);font-size:13px;text-align:right}
 
 /* dialog */
+dialog.detail{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .detail{width:min(860px,calc(100vw - 32px));padding:0;color:var(--ink);background:linear-gradient(160deg,rgba(52,61,64,.92),rgba(30,35,38,.94));border-radius:32px;overflow:hidden}
 .detail[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);animation:dlg .45s cubic-bezier(.2,1.2,.3,1)}
 @keyframes dlg{from{transform:translateY(30px) scale(.96);opacity:0}}

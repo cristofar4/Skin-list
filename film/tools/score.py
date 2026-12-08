@@ -1,4 +1,4 @@
-"""Score, sound design and voice mix for the Skins List trailer.
+"""Score, sound design and voice mix for the Skins List showcase trailer.
 
 Everything is synthesised here with numpy so the soundtrack has no outside
 samples. Writes film/audio/mix.wav (48 kHz stereo float).
@@ -15,9 +15,9 @@ from scipy.signal import butter, fftconvolve, resample_poly, sosfilt
 
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else '.')
 SR = 48000
-DUR = 82.0
+DUR = 66.0
 N = int(SR * DUR)
-BEAT = 60 / 90
+BEAT = 60 / 100
 rng = np.random.default_rng(7)
 
 # ---------------------------------------------------------------- buses
@@ -221,268 +221,320 @@ def blip(f=1800, d=0.09):
     return (np.sin(2 * np.pi * f * t) * np.exp(-t * 55) + hp(noise(d), 4000) * np.exp(-t * 400) * 0.3) * 0.35
 
 
-def tok(d=0.4):
+def uiclick(d=0.12, f=2600):
+    """soft interface click: a filtered tick with a short glassy tone"""
     t = T(d)
-    f = 420 + 380 * np.exp(-t * 40)
-    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 22)
-    knock = bp(noise(d), 600, 2500) * np.exp(-t * 70)
-    thud = np.sin(2 * np.pi * 70 * t) * np.exp(-t * 12)
-    return np.tanh((body * 0.9 + knock * 0.6 + thud * 0.8) * 1.5)
+    tick = bp(noise(d), 2500, 9000) * np.exp(-t * 600)
+    tone = np.sin(2 * np.pi * f * t) * np.exp(-t * 70) * 0.35
+    body = np.sin(2 * np.pi * 900 * t) * np.exp(-t * 120) * 0.3
+    return (tick + tone + body) * 0.5
 
 
-def boing(d=0.9):
+def keytap(d=0.06):
     t = T(d)
-    f = 170 + 260 * (1 - np.exp(-t * 7)) + 35 * np.sin(2 * np.pi * 13 * t) * np.exp(-t * 3)
-    s = np.sin(2 * np.pi * np.cumsum(f) / SR)
-    s = np.tanh(s * 1.6) * np.exp(-t * 3.2) * (1 - np.exp(-t * 300))
-    return lp(s, 3000) * 0.5
+    return (bp(noise(d), 1800, 7000) * np.exp(-t * 300) + np.sin(2 * np.pi * 1300 * t) * np.exp(-t * 160) * 0.2) * 0.4
 
 
-def clunk(d=1.6):
+def pop(d=0.25, f0=500, f1=1400):
     t = T(d)
-    thud = np.sin(2 * np.pi * np.cumsum(55 + 40 * np.exp(-t * 30)) / SR) * np.exp(-t * 6)
-    metal = sum(np.sin(2 * np.pi * f * t) * np.exp(-t * k) for f, k in ((310, 9), (733, 14), (1590, 22), (2470, 30))) * 0.25
-    hit = bp(noise(d), 400, 3000) * np.exp(-t * 35)
-    return np.tanh((thud + metal + hit * 0.7) * 1.2)
+    f = f0 + (f1 - f0) * (1 - np.exp(-t * 40))
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 18) * (1 - np.exp(-t * 900)) * 0.4
 
 
-def buzz(d, gate):
-    """electric hum gated by a light flicker function"""
+def sub_drop(d=1.6, f0=90, f1=30):
     t = T(d)
-    s = saw(np.full(len(t), 100.0), t) * 0.5 + saw(np.full(len(t), 200.3), t) * 0.25
-    s = bp(s, 120, 2500)
-    g = np.array([gate(x) for x in t[::48]])
-    g = np.repeat(g, 48)[:len(t)]
-    return s * lp(g, 400) * 0.3
+    f = f1 + (f0 - f1) * np.exp(-t * 3)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 2.2) * (1 - np.exp(-t * 200))
 
 
-def projector(d):
+def glass(d=1.2, base=86):
+    """a short shimmering run, for panels opening"""
+    out = np.zeros(int(d * SR))
+    for i, m in enumerate((base, base + 4, base + 7, base + 12)):
+        c = chime(m, d - i * 0.04, 0.6)
+        a = int(i * 0.04 * SR)
+        out[a:a + len(c)] += c[:len(out) - a]
+    return out
+
+
+def tick_tock(d=0.12, f=3000):
     t = T(d)
-    clicks = np.zeros(len(t))
-    period = int(SR / 24)
-    for i in range(0, len(t) - 400, period):
-        j = i + rng.integers(-40, 40)
-        if j < 0:
-            continue
-        clicks[j:j + 300] += np.exp(-np.arange(300) / 40) * (0.6 + 0.4 * rng.random())
-    clicks = bp(clicks * noise(d)[:len(clicks)] * 0.5 + clicks * 0.3, 900, 5000)
-    motor = (np.sin(2 * np.pi * 120 * t) * 0.3 + np.sin(2 * np.pi * 240 * t) * 0.1) * (1 + 0.2 * np.sin(2 * np.pi * 24 * t))
-    crackle = np.zeros(len(t))
-    pops = rng.integers(0, len(t) - 200, int(d * 14))
-    for p in pops:
-        crackle[p:p + 60] += np.exp(-np.arange(60) / 8) * (rng.random() - 0.5) * 2
-    return clicks * 0.6 + motor * 0.05 + hp(crackle, 1500) * 0.35 + lp(hp(noise(d), 2000), 7000) * 0.012
-
-
-def heartbeat(d=1.0):
-    return kick(0.5, 80, 38) * 0.9
+    return (np.sin(2 * np.pi * f * t) * np.exp(-t * 90) + bp(noise(d), 3000, 8000) * np.exp(-t * 500) * 0.4) * 0.35
 
 
 # ---------------------------------------------------------------- harmony
-# D minor: i VI III VII  (Dm, Bb, F, C) two bars each from the grid start
+# D minor, one chord a bar: i VI III VII (Dm, Bb, F, C); the grid starts when the screen powers on
 CH = [(38, [50, 53, 57]), (34, [50, 53, 58]), (41, [48, 53, 57]), (36, [48, 52, 55])]
-GRID0 = 19.5
+GRID0 = 4.8
+BAR = 4 * BEAT
+kicks = []  # kick times, for the side chain pump on the pads
 
 
 def chord_at(t):
-    k = int(np.floor((t - GRID0) / (8 * BEAT))) % 4
+    k = int(np.floor((t - GRID0) / BAR + 1e-6)) % 4
     return CH[k]
 
 
 def beats(t0, t1, div=1):
-    """grid times between t0 and t1 at BEAT/div"""
+    """grid times between t0 and t1 at BEAT/div, with their index"""
     step = BEAT / div
-    k0 = int(np.ceil((t0 - GRID0) / step))
+    k = int(np.ceil((t0 - GRID0) / step - 1e-6))
     out = []
-    k = k0
     while GRID0 + k * step < t1 - 1e-6:
         out.append((GRID0 + k * step, k))
         k += 1
     return out
 
 
-# ---------------------------------------------------------------- A: cold open (0 to 7)
-def flick(x):  # mirrors the light flicker in shot A1 (offset into the clip)
-    t = x + 0.5
-    return 0 if t < 0.55 else 1 if t < 0.62 else 0.15 if t < 0.72 else 0.9 if t < 0.78 else 0.25 if t < 0.86 else 1
+pads = np.zeros((N, 2), np.float32)  # pumped bus
 
 
-d0 = drone(7.4, [26, 33, 38], cutoff=260, lfo=0.05)
-add(music, d0 * env_adsr(len(d0), 2.5, 0.1, 1, 1.2) * np.clip(T(7.4) / 0.9, 0, 1), 0.0, 0.5, rev=0.2)
-add(sfx, clunk(), 0.55, 0.55, -0.1, rev=0.35)
-add(sfx, buzz(6.4, flick), 0.5, 0.12, 0.2, rev=0.2)
-add(sfx, lp(noise(7.0), 180) * np.linspace(0.2, 1, int(7.0 * SR)) * 0.25, 0.0, 1.0)  # room rumble
-add(music, chime(74, 4, 0.5), 3.6, 0.25, 0.3, rev=0.7)
-add(music, chime(81, 4, 0.4), 5.0, 0.18, -0.3, rev=0.7)
-add(sfx, reverse_swell(0.9), 6.15, 0.5, 0, rev=0.3)
-add(sfx, whoosh(1.0, 300, 4000, 0.6), 6.3, 0.5, 0.3, rev=0.3)
-
-# ---------------------------------------------------------------- B: the memory (7 to 19.5)
-add(sfx, projector(12.1), 7.0, 0.5, 0.0, rev=0.08)
-pd = pad_chord([50, 53, 57], 12.4, cutoff=700, a=2.0, r=1.5)
-add(music, lp(pd, 900), 7.0, 0.35, rev=0.4)
-motif = [(0, 62), (1, 65), (2, 69), (3, 67), (4, 65), (6, 64), (7, 62),
-         (8, 58), (9, 62), (10, 65), (11, 64), (12, 62),
-         (14, 60), (15, 64), (16, 67), (17, 65)]  # in beats from 7.35
-pb = BEAT * 1.15  # a touch slower, like an old record
-for b, m in motif:
-    t = 7.35 + b * pb
-    if t > 18.8:
-        break
-    add(music, piano(m, 3.2, 0.8 + 0.2 * rng.random()), t, 0.9, (m - 64) / 16, rev=0.5)
-    if b % 4 == 0:
-        add(music, piano(m - 24, 3.6, 0.55), t, 0.7, -0.1, rev=0.4)
-add(sfx, riser(1.0, 400, 5000, False), 18.1, 0.35, 0, rev=0.4)
-add(sfx, whoosh(1.0, 300, 3000, 0.5), 18.2, 0.4, -0.4, rev=0.3)
-add(sfx, reverse_swell(1.4), 18.1, 0.7, 0, rev=0.2)
-
-# ---------------------------------------------------------------- C: title (19.5 to 27)
-add(sfx, boom(4.0), 19.5, 0.95, 0, rev=0.45)
-stab = pad_chord([38, 45, 50, 53], 3.6, cutoff=1800, a=0.005, r=3.0)
-add(music, stab * np.exp(-T(3.6) * 0.8)[:, None], 19.5, 0.9, rev=0.5)
-add(music, chime(86, 3.0, 0.6), 20.55, 0.3, 0.2, rev=0.8)   # the title
-add(music, pad_chord([50, 53, 57, 62], 7.6, cutoff=1500, a=1.5, r=1.2), 19.6, 0.4, rev=0.4)
-# low sub pulse in sixteenths, building
-for t, k in beats(20.2, 27.0, 4):
-    root, _ = chord_at(t)
-    x = (t - 20.2) / 6.8
-    s = np.sin(2 * np.pi * mtof(root) * T(0.14)) * np.exp(-T(0.14) * 22)
-    add(music, s, t, 0.18 + 0.25 * x)
-    if k % 4 == 0:
-        add(music, pluck(root + 24, 0.3, 1200 + 2500 * x), t, 0.3 * x, 0.3 if (k // 4) % 2 else -0.3, rev=0.2)
-for i, tc in enumerate([22.05, 22.51, 22.96, 23.42, 24.13]):
-    add(sfx, whoosh(0.5, 500, 3500, 0.75), tc - 0.36, 0.35, (-1) ** i * 0.5)
-    add(sfx, boom(1.2, 90, 40, 0.3), tc, 0.35, 0, rev=0.3)
-add(sfx, boom(2.0, 80, 32, 0.5), 24.85, 0.55, 0, rev=0.5)
-for i, m in enumerate([74, 77, 81, 84, 86, 89]):  # glass shimmer
-    add(music, chime(m, 2.0, 0.5), 24.9 + i * 0.07, 0.2, -0.6 + i * 0.24, rev=0.8)
-add(sfx, riser(2.0, 300, 7000), 25.0, 0.45, 0, rev=0.3)
-
-# ---------------------------------------------------------------- groove helpers
-def groove(t0, t1, kick_on=True, clap_on=False, hats=True, bass=True, arp=True, energy=1.0, arp_oct=0):
+def groove(t0, t1, kick_on=True, clap_on=False, hats=True, bass=True, arp=True, energy=1.0, arp_oct=0, open_hat=False, kick_gain=0.55):
     for t, k in beats(t0, t1, 4):
-        root, tri = chord_at(t)
+        root, tri = chord_at(t + 1e-3)
         if kick_on and k % 4 == 0:
-            add(music, kick(), t, 0.55 * energy)
+            add(music, kick(), t, kick_gain * energy)
+            kicks.append(t)
         if clap_on and k % 16 in (4, 12):
             add(music, clap(), t, 0.45 * energy, 0.05, rev=0.35)
         if hats and k % 2 == 1:
-            add(music, hat(0.06 if k % 4 != 2 else 0.12, 70 if k % 4 != 2 else 30), t, (0.5 if k % 4 == 3 else 0.32) * energy, 0.35)
+            add(music, hat(0.06, 70), t, (0.42 if k % 4 == 3 else 0.26) * energy, 0.35)
+        if open_hat and k % 4 == 2:
+            add(music, hat(0.16, 22), t, 0.32 * energy, -0.25)
         if bass and k % 2 == 0:
             m = root + (12 if k % 8 == 6 else 0)
-            b = lp(saw(np.full(int(0.3 * SR), mtof(m)), T(0.3)), 500) * np.exp(-T(0.3) * 7) * 0.6
-            b += np.sin(2 * np.pi * mtof(m) * T(0.3)) * np.exp(-T(0.3) * 6) * 0.5
+            b = lp(saw(np.full(int(0.28 * SR), mtof(m)), T(0.28)), 520) * np.exp(-T(0.28) * 7) * 0.6
+            b += np.sin(2 * np.pi * mtof(m) * T(0.28)) * np.exp(-T(0.28) * 6) * 0.5
             add(music, b, t, 0.55 * energy)
         if arp:
             seq = [tri[0], tri[1], tri[2], tri[1] + 12, tri[2], tri[0] + 12, tri[1], tri[2] + 12]
             m = seq[k % 8] + 12 + arp_oct
-            add(music, pluck(m, 0.35, 2600), t, 0.2 * energy, 0.5 * np.sin(k * 0.7), rev=0.25)
-
-
-def delay(sig, t, gain, taps=5, time=BEAT * 0.75, fb=0.4, pan=0.4):
-    for i in range(1, taps + 1):
-        add(music, lp(sig, 4000 - i * 500), t + i * time, gain * fb ** i, pan * (-1) ** i, rev=0.3)
+            add(music, pluck(m, 0.3, 2800), t, 0.17 * energy, 0.5 * np.sin(k * 0.7), rev=0.25)
 
 
 def pad_section(t0, t1, gain=0.3, cutoff=1300):
     t = t0
     while t < t1 - 0.05:
-        nxt = min(t1, GRID0 + (np.floor((t + 1e-3 - GRID0) / (8 * BEAT)) + 1) * 8 * BEAT)
-        if nxt - t < 0.05:  # float edge on a bar line
-            nxt = min(t1, t + 8 * BEAT)
+        nxt = min(t1, GRID0 + (np.floor((t + 1e-3 - GRID0) / BAR) + 1) * BAR)
         _, tri = chord_at(t + 0.01)
-        add(music, pad_chord(tri, nxt - t + 0.8, cutoff=cutoff, a=0.25, r=0.8), t, gain, rev=0.4)
+        add(pads, pad_chord(tri, nxt - t + 0.6, cutoff=cutoff, a=0.12, r=0.6), t, gain, rev=0.4)
         t = nxt
 
 
-# ---------------------------------------------------------------- D: they move (27 to 36)
-groove(27.0, 36.0, kick_on=True, clap_on=False, energy=0.75)
-groove(31.6, 36.0, kick_on=False, clap_on=True, hats=False, bass=False, arp=False, energy=0.9)
-pad_section(27.0, 36.0, 0.25)
-for tc in (31.6, 33.0, 34.4):
-    add(sfx, whoosh(0.55, 500, 3000, 0.7), tc - 0.4, 0.35, rng.uniform(-0.6, 0.6))
-add(sfx, chime(81, 1.6, 0.6), 30.3, 0.2, -0.4, rev=0.6)  # the wave
-add(sfx, whoosh(1.1, 300, 5000, 0.5), 34.55, 0.45, 0.2, rev=0.2)  # the spin
-add(sfx, riser(1.3, 400, 8000), 34.7, 0.5, 0, rev=0.3)
-add(sfx, reverse_swell(0.9), 35.1, 0.6)
+def swish(tc, gain=0.32, pan=None):
+    """whip pan whoosh centred on a cut"""
+    add(sfx, whoosh(0.55, 500, 3600, 0.68), tc - 0.37, gain, rng.uniform(-0.6, 0.6) if pan is None else pan)
 
-# ---------------------------------------------------------------- E: the site (36 to 55)
-add(sfx, boom(2.5, 75, 35, 0.4), 36.0, 0.6, rev=0.5)
-add(music, chime(86, 2.5, 0.6), 36.0, 0.25, 0.2, rev=0.8)
-groove(36.0, 44.25, kick_on=True, clap_on=False, energy=0.6, arp_oct=12)
-groove(38.35, 44.25, kick_on=False, clap_on=True, hats=False, bass=False, arp=False, energy=0.6)
-pad_section(36.0, 44.25, 0.2, 1800)
-for t in (36.55, 38.4, 39.08, 39.85, 42.95, 47.95, 49.2, 50.6):  # kicker ticks
-    add(sfx, blip(2200, 0.08), t, 0.3, -0.5)
-for tc in (38.35, 39.75, 42.6, 47.6, 49.15, 50.5):
-    add(sfx, whoosh(0.5, 600, 3500, 0.75), tc - 0.36, 0.3, rng.uniform(-0.6, 0.6))
-for i, m in enumerate([79, 83, 86, 91]):  # the skin steps out of its card
-    add(sfx, chime(m, 2.2, 0.7), 40.0 + i * 0.09, 0.22, -0.2 + i * 0.15, rev=0.7)
-add(sfx, whoosh(1.0, 300, 3000, 0.5), 40.0, 0.4, -0.2, rev=0.3)
-# next drop: tension, clock
-add(music, drone(3.6, [26, 33], cutoff=300), 44.25, 0.45, rev=0.3)
-for k in range(4):
-    add(sfx, blip(3200, 0.05), 44.25 + k, 0.35, 0.3)
-    add(sfx, blip(2400, 0.05), 44.75 + k, 0.18, 0.3)
-add(sfx, riser(1.2, 300, 6000), 46.4, 0.45, 0, rev=0.3)
-add(sfx, boom(1.6, 80, 36, 0.3), 47.6, 0.45, rev=0.4)
-groove(47.6, 55.0, kick_on=True, clap_on=True, energy=0.6, arp_oct=12)
-pad_section(47.6, 55.0, 0.2, 1800)
-add(sfx, blip(1600, 0.1), 52.3, 0.6, 0.3)  # the tap
-for i, m in enumerate([86, 90, 93, 98]):  # purchase complete
-    add(sfx, chime(m, 2.0, 0.8), 52.45 + i * 0.06, 0.25, -0.3 + i * 0.2, rev=0.6)
-for i in range(18):  # confetti sparkle
-    add(sfx, chime(int(rng.integers(88, 100)), 0.6, 0.3), 52.5 + rng.random() * 1.6, 0.12, rng.uniform(-0.8, 0.8), rev=0.5)
 
-# ---------------------------------------------------------------- F: attitude (55 to 66)
-add(sfx, whoosh(0.6, 400, 3000, 0.6), 54.7, 0.35, 0)
-for t, k in beats(55.0, 59.1, 2):  # playful staccato plucks
-    root, tri = chord_at(t)
-    m = [tri[0], tri[2], tri[1], tri[2]][k % 4] + (12 if k % 8 >= 4 else 0)
-    add(music, pluck(m, 0.18, 2200, 'sq'), t, 0.18, 0.4 * (-1) ** k, rev=0.2)
+def click(t, gain=0.5, pan=0.15, f=2600):
+    add(sfx, uiclick(f=f), t, gain, pan, rev=0.08)
+
+
+# ---------------------------------------------------------------- A: coin and title (0 to 4.8)
+d0 = drone(5.6, [26, 33, 38], cutoff=280, lfo=0.06)
+add(music, d0 * env_adsr(len(d0), 1.5, 0.1, 1, 0.9), 0.0, 0.42, rev=0.25)
+add(sfx, whoosh(1.7, 200, 3000, 0.35), 0.0, 0.42, -0.3, rev=0.3)        # the coin spins in
+add(sfx, boom(2.6, 72, 32, 0.3), 0.78, 0.45, rev=0.5)                     # the title lands
+add(music, glass(2.6, 81), 0.85, 0.7, 0.2, rev=0.8)
+add(music, pad_chord([50, 57, 62], 3.4, cutoff=1100, a=0.6, r=1.2), 0.9, 0.24, rev=0.5)
+add(sfx, whoosh(1.2, 200, 1800, 0.5), 2.55, 0.35, 0.3, rev=0.3)           # the coin lifts away
+add(sfx, lp(noise(2.2), 160) * np.linspace(0.1, 1, int(2.2 * SR)) * 0.55, 2.6, 1.0)  # floor rumble as it rises
+add(sfx, riser(2.0, 250, 7000), 2.8, 0.42, 0, rev=0.3)                    # the edge trace
+for i, m in enumerate((74, 79, 83, 86, 91)):                               # light running round the frame
+    add(music, chime(m, 1.6, 0.4), 3.0 + i * 0.32, 0.12, -0.7 + i * 0.35, rev=0.7)
+add(sfx, reverse_swell(1.1), 3.72, 0.6)
+
+# ---------------------------------------------------------------- B: the hero, power on (4.8 to 12)
+add(sfx, boom(3.2, 78, 30, 0.45), 4.8, 0.85, rev=0.5)
+add(sfx, sub_drop(1.8), 4.8, 0.5)
+add(music, glass(2.2, 86), 4.82, 0.55, 0, rev=0.8)
+add(sfx, hp(noise(0.4), 3000) * np.exp(-T(0.4) * 14) * 0.25, 4.8, 0.6, 0, rev=0.4)  # power hiss
+groove(4.8, 12.0, kick_on=True, hats=True, bass=True, arp=True, energy=0.6, arp_oct=12)
+pad_section(4.8, 12.0, 0.26, 1500)
+add(sfx, pop(), 7.02, 0.5, 0.35, rev=0.3)                                 # the hello bubble
+swish(7.4, 0.18)
+swish(9.4)
+click(9.55)                                                              # wave
+add(music, chime(81, 1.6, 0.6), 9.75, 0.2, -0.4, rev=0.6)
+add(sfx, riser(1.0, 400, 6000, False), 11.1, 0.3, 0, rev=0.3)
+
+# ---------------------------------------------------------------- C: emotes (12 to 19.2)
+swish(12.0, 0.36)
+groove(12.0, 19.2, kick_on=True, clap_on=True, hats=True, bass=True, arp=True, energy=0.8, open_hat=True)
+pad_section(12.0, 19.2, 0.24, 1800)
+click(12.1)                                                              # dance
+for i, m in enumerate((86, 89, 93)):                                      # the music note pops up
+    add(sfx, pop(0.2, 600 + i * 200, 1600 + i * 300), 12.45 + i * 0.3, 0.22, -0.3 + i * 0.3, rev=0.4)
+swish(14.4, 0.36)
+click(14.5)                                                              # spin
+add(sfx, whoosh(1.1, 300, 5000, 0.5), 14.62, 0.45, 0.2, rev=0.25)
+swish(16.2, 0.32)
+click(16.22)                                                             # pose
+add(sfx, riser(1.15, 300, 8000), 16.27, 0.5, 0, rev=0.3)                  # the jump
+add(sfx, reverse_swell(0.8), 16.62, 0.55)
+add(sfx, boom(3.0, 85, 30, 0.6), 17.4, 1.0, rev=0.5)                      # the landing
+add(sfx, sub_drop(2.0, 70, 26), 17.4, 0.6)
+for i, m in enumerate((79, 83, 86, 91, 95)):
+    add(music, chime(m, 2.2, 0.7), 17.42 + i * 0.05, 0.2, -0.5 + i * 0.25, rev=0.8)
+add(sfx, riser(1.2, 300, 6000, False), 18.0, 0.32, 0, rev=0.3)
+
+# ---------------------------------------------------------------- D: browse, search, filter (19.2 to 28.8)
+swish(19.2, 0.4)
+add(sfx, boom(1.6, 80, 38, 0.3), 19.2, 0.45, rev=0.4)
+groove(19.2, 28.8, kick_on=True, clap_on=True, hats=True, bass=True, arp=True, energy=0.75, arp_oct=12)
+pad_section(19.2, 28.8, 0.22, 1900)
+add(sfx, whoosh(2.4, 150, 1400, 0.5), 19.3, 0.35, 0.1, rev=0.2)           # the page scrolls
+swish(21.8, 0.22)
+add(music, glass(1.4, 88), 24.85, 0.25, 0.4, rev=0.7)                     # hover lifts a card
+swish(25.4, 0.34)
+click(25.8)                                                              # into the search box
+for i in range(5):                                                       # n i g h t
+    add(sfx, keytap(), 26.1 + i * 0.17, 0.42, 0.1 + 0.05 * i)
+add(music, chime(91, 0.9, 0.4), 26.95, 0.14, 0.3, rev=0.6)                # results reshape
+click(27.2, 0.4)                                                         # clear
+click(27.9, 0.5, f=2200)                                                 # Legendary
+add(music, glass(1.0, 86), 28.0, 0.22, -0.3, rev=0.7)
+add(sfx, riser(0.9, 400, 6000, False), 27.95, 0.28, 0, rev=0.3)
+
+# ---------------------------------------------------------------- E: up close (28.8 to 33.6)
+swish(28.8, 0.38)
+groove(28.8, 33.6, kick_on=True, clap_on=False, hats=True, bass=True, arp=False, energy=0.6)
+pad_section(28.8, 33.6, 0.26, 1400)
+click(29.1)                                                              # opens the card
+add(sfx, whoosh(0.8, 300, 2800, 0.4), 29.15, 0.35, 0, rev=0.3)
+add(music, glass(1.6, 86), 29.3, 0.4, 0, rev=0.8)                         # the sheet opens
+click(30.7, 0.55, f=3000)                                                # add to cart
+for i, m in enumerate((88, 93)):
+    add(sfx, chime(m, 1.2, 0.8), 30.78 + i * 0.09, 0.24, 0.4, rev=0.5)
+add(sfx, pop(0.22, 700, 1700), 30.9, 0.3, 0.6)                            # the cart badge
+click(32.5, 0.4)                                                         # close
+add(sfx, whoosh(0.6, 1600, 300, 0.4), 32.55, 0.3, 0, rev=0.2)
+
+# ---------------------------------------------------------------- F: trending, then the countdown (33.6 to 38.4)
+swish(33.6, 0.38)
+groove(33.6, 35.9, kick_on=True, clap_on=True, hats=True, bass=True, arp=True, energy=0.72, arp_oct=12)
+pad_section(33.6, 35.9, 0.22, 1900)
+for t in (33.9, 34.85, 35.8):                                            # carousel steps
+    click(t, 0.42, -0.2)
+    add(sfx, whoosh(0.5, 600, 2400, 0.4), t + 0.03, 0.22, 0.5)
+swish(35.9, 0.3)
+add(music, drone(2.9, [26, 33], cutoff=320), 35.9, 0.45, rev=0.3)          # tension under the clock
+add(music, lp(pad_chord([50, 53, 57], 2.9, cutoff=900, a=0.05, r=0.6), 1000), 35.9, 0.25, rev=0.4)
+for t in (36.2, 37.2, 38.2):
+    add(sfx, tick_tock(f=3200), t, 0.5, 0.3, rev=0.2)
+    add(sfx, tick_tock(f=2400), t + 0.5, 0.25, 0.3, rev=0.2)
+for t, k in beats(35.9, 38.4, 2):
+    add(music, sosfilt(butter(2, 300, 'low', fs=SR, output='sos'), kick(0.4, 90, 40)), t, 0.35 if k % 2 == 0 else 0.0)
+add(sfx, riser(1.3, 300, 7000), 37.1, 0.5, 0, rev=0.3)
+add(sfx, reverse_swell(1.0), 37.4, 0.6)
+
+# ---------------------------------------------------------------- G: profile (38.4 to 43.2)
+swish(38.4, 0.4)
+add(sfx, boom(2.0, 80, 34, 0.35), 38.4, 0.6, rev=0.45)
+groove(38.4, 43.2, kick_on=True, clap_on=True, hats=True, bass=True, arp=True, energy=0.78, open_hat=True)
+pad_section(38.4, 43.2, 0.22, 1900)
+click(38.7, 0.45)                                                        # progress
+for i in range(5):                                                       # bars fill
+    add(sfx, chime(84 + i * 2, 0.7, 0.4), 38.85 + i * 0.12, 0.1, -0.4 + i * 0.2, rev=0.5)
+click(40.2, 0.45)                                                        # settings
+click(41.2, 0.5, f=1900)                                                 # the switch
+add(sfx, pop(0.16, 900, 1500), 41.25, 0.25, 0.3)
+click(42.4, 0.45)                                                        # billing
+
+# ---------------------------------------------------------------- H: checkout (43.2 to 48)
+swish(43.2, 0.36)
+groove(43.2, 45.6, kick_on=True, clap_on=False, hats=True, bass=True, arp=True, energy=0.68)
+pad_section(43.2, 45.6, 0.22, 1700)
+click(43.4, 0.5)                                                         # card method
+click(44.2, 0.5)                                                         # the card
+add(sfx, riser(1.4, 300, 8000), 44.2, 0.48, 0, rev=0.3)
+add(sfx, reverse_swell(0.9), 44.7, 0.6)
+click(45.6, 0.75, f=3200)                                                # pay
+add(sfx, boom(3.0, 80, 30, 0.5), 45.6, 0.95, rev=0.5)
+add(sfx, sub_drop(1.8), 45.6, 0.55)
+for i, m in enumerate((86, 90, 93, 98)):                                   # payment complete
+    add(sfx, chime(m, 2.0, 0.8), 45.75 + i * 0.06, 0.25, -0.3 + i * 0.2, rev=0.6)
+for i in range(14):                                                      # sparkle
+    add(sfx, chime(int(rng.integers(88, 100)), 0.6, 0.3), 45.8 + rng.random() * 1.6, 0.1, rng.uniform(-0.8, 0.8), rev=0.5)
+groove(45.6, 48.0, kick_on=True, clap_on=True, hats=True, bass=True, arp=True, energy=0.85, open_hat=True)
+pad_section(45.6, 48.0, 0.26, 2000)
+
+# ---------------------------------------------------------------- I: desktop and mobile (48 to 52.8)
+swish(48.0, 0.4)
+groove(48.0, 52.8, kick_on=True, clap_on=True, hats=True, bass=True, arp=True, energy=0.82, arp_oct=12)
+pad_section(48.0, 52.8, 0.24, 2000)
+click(48.2, 0.4, -0.35)                                                  # next skin
+add(sfx, whoosh(0.7, 400, 3000, 0.45), 48.25, 0.32, -0.4, rev=0.3)
+add(music, glass(1.2, 88), 48.4, 0.25, -0.4, rev=0.7)
+add(sfx, keytap(0.08), 48.7, 0.4, 0.5)                                    # tap on the phone
+add(sfx, pop(), 49.17, 0.35, -0.35, rev=0.3)                              # hello
+add(sfx, whoosh(1.8, 200, 1500, 0.5), 49.8, 0.25, 0.5, rev=0.2)            # phone scroll
+add(sfx, pop(0.2, 600, 1500), 51.72, 0.25, -0.35, rev=0.3)                # salute
+add(sfx, keytap(0.08), 52.4, 0.4, 0.5)
+add(sfx, riser(1.6, 300, 8000), 51.3, 0.5, 0, rev=0.3)
+add(sfx, reverse_swell(0.8), 52.0, 0.6)
+
+# ---------------------------------------------------------------- J: montage (52.8 to 55.2)
+for i, tc in enumerate((52.8, 53.4, 54.0, 54.6)):
+    add(sfx, boom(1.1, 95, 40, 0.35), tc, 0.55, 0, rev=0.3)
+    add(music, kick(0.5, 160, 42), tc, 0.6)
+    kicks.append(tc)
+    add(music, clap(), tc + 0.3, 0.35, 0.05, rev=0.35)
+    if i:
+        swish(tc, 0.3, (-1) ** i * 0.5)
+for t, k in beats(52.8, 55.2, 4):
+    add(music, hat(0.05, 80), t, 0.3 if k % 2 else 0.18, 0.35)
+    root, tri = chord_at(t + 1e-3)
+    seq = [tri[0], tri[1], tri[2], tri[1] + 12]
+    add(music, pluck(seq[k % 4] + 24, 0.22, 3200), t, 0.15, 0.4 * (-1) ** k, rev=0.2)
+pad_section(52.8, 55.2, 0.24, 2200)
+add(sfx, reverse_swell(0.7), 54.55, 0.5)
+
+# ---------------------------------------------------------------- K: the whole page, exploded (55.2 to 60)
+add(sfx, boom(3.0, 70, 28, 0.4), 55.2, 0.6, rev=0.6)
+add(pads, pad_chord([50, 53, 57, 62], 5.0, cutoff=1200, a=0.4, r=1.0), 55.2, 0.3, rev=0.5)
+add(music, drone(5.0, [26, 38], cutoff=260), 55.2, 0.35, rev=0.4)
+for b, m in [(0, 62), (1, 65), (2, 69), (3, 67), (4, 65), (6, 64), (7, 62)]:  # piano callback
+    add(music, piano(m, 3.0, 0.85, tape=False), 55.25 + b * BEAT, 0.75, (m - 64) / 16, rev=0.55)
+add(music, piano(38, 4.0, 0.6, tape=False), 55.25, 0.6, -0.1, rev=0.4)
+add(music, piano(34, 4.0, 0.55, tape=False), 57.65, 0.55, -0.1, rev=0.4)
+for i in range(6):                                                       # slabs drifting apart
+    add(sfx, whoosh(1.4, 200, 1200, 0.5), 55.4 + i * 0.5, 0.12, -0.6 + i * 0.24, rev=0.4)
+for t, k in beats(57.6, 60.0, 4):                                        # building sixteenths
+    x = (t - 57.6) / 2.4
+    root, tri = chord_at(t + 1e-3)
+    s = np.sin(2 * np.pi * mtof(38) * T(0.12)) * np.exp(-T(0.12) * 22)
+    add(music, s, t, 0.12 + 0.3 * x)
     if k % 2 == 0:
-        add(music, pluck(root + 12, 0.22, 900, 'sq'), t, 0.25, 0)
-    if k % 2 == 1:
-        add(music, hat(0.05), t, 0.25, 0.3)
-add(sfx, whoosh(0.45, 900, 4000, 0.5), 58.35, 0.4, 0.5)        # grabs the slipper
-add(sfx, whoosh(2.3, 120, 900, 0.5), 59.12, 0.6, 0.4, rev=0.4)  # slow motion throw
-add(music, lp(drone(2.5, [26, 38], cutoff=200), 300), 59.1, 0.55, rev=0.5)
-for t in (59.25, 60.25, 61.25):
-    add(sfx, heartbeat(), t, 0.5)
-    add(sfx, heartbeat() * 0.6, t + 0.28, 0.5)
-add(sfx, tok(), 61.486, 0.95, -0.4, rev=0.3)                    # BONK
-ring = np.sin(2 * np.pi * 2900 * T(1.2)) * np.exp(-T(1.2) * 3) * 0.05
-add(sfx, ring, 61.5, 1.0, 0)
-add(sfx, boing(), 61.82, 0.75, -0.3, rev=0.25)
-for i in range(6):  # dizzy stars
-    add(sfx, chime(91 + (i % 3) * 3, 0.8, 0.5), 62.0 + i * 0.22, 0.12, -0.6 + (i % 4) * 0.4, rev=0.6)
-groove(63.5, 66.0, kick_on=True, clap_on=True, energy=0.7)
-add(sfx, whoosh(0.5, 500, 3000, 0.7), 63.15, 0.3, 0.3)
+        add(music, hat(0.04, 90), t, 0.1 + 0.25 * x, 0.3)
+add(sfx, riser(2.4, 250, 9000), 57.6, 0.6, 0, rev=0.3)
+add(sfx, reverse_swell(1.3), 58.7, 0.75)
 
-# ---------------------------------------------------------------- G: everyone (66 to 82)
-add(sfx, boom(2.5, 75, 34, 0.4), 66.0, 0.55, rev=0.5)
-groove(66.0, 72.3, kick_on=True, clap_on=True, energy=0.85)
-pad_section(66.0, 72.3, 0.3, 1900)
-add(sfx, riser(1.8, 300, 5000, False), 70.5, 0.3, 0, rev=0.3)
-add(sfx, whoosh(0.7, 400, 3000, 0.6), 71.9, 0.35, 0)
-# find the one: piano callback, clean
-pad_section(72.3, 76.42, 0.24, 1100)
-for b, m in [(0, 62), (1, 65), (2, 69), (3, 67), (4, 65), (5, 64)]:
-    add(music, piano(m, 3.0, 0.85, tape=False), 72.45 + b * BEAT, 0.85, (m - 64) / 16, rev=0.5)
-add(music, piano(38, 4.0, 0.6, tape=False), 72.45, 0.7, -0.1, rev=0.4)
-add(sfx, riser(1.4, 300, 8000), 75.02, 0.55, 0, rev=0.3)
-add(sfx, reverse_swell(1.2), 75.22, 0.7)
-# finale: D major lift
-add(sfx, boom(4.5, 70, 28, 0.6), 76.42, 1.0, rev=0.55)
-fin = pad_chord([38, 45, 50, 54, 57, 64], 5.6, cutoff=2200, a=0.01, r=3.5)
-add(music, fin, 76.42, 0.75, rev=0.6)
-add(music, kick(0.6) , 76.42, 0.6)
+# ---------------------------------------------------------------- L: end card (60 to 66)
+add(sfx, boom(4.5, 70, 28, 0.6), 60.0, 1.0, rev=0.55)
+add(sfx, sub_drop(2.5, 70, 25), 60.0, 0.6)
+fin = pad_chord([38, 45, 50, 54, 57, 64], 6.0, cutoff=2400, a=0.01, r=3.5)
+add(music, fin, 60.0, 0.75, rev=0.6)
+add(music, kick(0.6), 60.0, 0.6)
 for i, m in enumerate([74, 78, 81, 86]):
-    add(music, chime(m, 3.5, 0.7), 76.45 + i * 0.05, 0.25, -0.4 + i * 0.27, rev=0.8)
-for i, m in enumerate([86, 90, 93, 98, 102]):  # shimmer across the title
-    add(music, chime(m, 2.0, 0.6), 78.4 + i * 0.18, 0.18, -0.6 + i * 0.3, rev=0.8)
-add(music, piano(62, 4.0, 0.7, tape=False), 79.0, 0.6, 0, rev=0.7)
-add(music, piano(50, 4.0, 0.5, tape=False), 79.0, 0.6, 0, rev=0.7)
+    add(music, chime(m, 3.5, 0.7), 60.03 + i * 0.05, 0.25, -0.4 + i * 0.27, rev=0.8)
+for i, m in enumerate([86, 90, 93, 98, 102]):                              # shimmer across the title
+    add(music, chime(m, 2.0, 0.6), 61.2 + i * 0.16, 0.16, -0.6 + i * 0.3, rev=0.8)
+click(62.4, 0.35)                                                        # START NOW
+add(music, piano(62, 4.0, 0.7, tape=False), 62.4, 0.55, 0, rev=0.7)
+add(music, piano(54, 4.0, 0.55, tape=False), 62.4, 0.5, 0, rev=0.7)
+add(music, piano(50, 4.0, 0.5, tape=False), 62.4, 0.5, 0, rev=0.7)
+
+# ---------------------------------------------------------------- side chain pump on the pads
+pump = np.ones(N, np.float32)
+pt = np.arange(int(0.42 * SR)) / SR
+shape = 1 - 0.55 * np.exp(-pt * 9) * (1 - np.exp(-pt * 400))
+for t in kicks:
+    a = int(t * SR)
+    b = min(N, a + len(shape))
+    pump[a:b] = np.minimum(pump[a:b], shape[:b - a])
+music += pads * pump[:, None]
+
 
 # ---------------------------------------------------------------- voice
 VO = ROOT / 'film/audio/vo'
@@ -515,14 +567,12 @@ def place(k, at, seg=None):
 
 
 cues = [
-    ('l1', 1.9, None), ('l2', 4.25, None), ('l3', 11.5, None),
-    ('l4', 20.6, (0.0, 1.0)), ('l4', 22.1, (1.45, 2.58)), ('l4', 23.45, (2.84, 3.95)), ('l4', 25.0, (4.26, None)),
-    ('l5', 27.35, (0.0, 1.05)), ('l5', 28.5, (1.42, 2.7)), ('l5', 30.15, (3.03, None)),
-    ('l6', 36.6, (0.0, 1.52)), ('l6', 38.35, (1.8, 3.07)), ('l6', 39.95, (3.22, None)),
-    ('l7', 42.85, None),
-    ('l8', 47.9, (0.0, 1.0)), ('l8', 49.25, (1.22, 2.28)), ('l8', 50.65, (2.56, None)),
-    ('l9', 55.35, (0.0, 0.84)), ('l9', 56.35, (1.26, None)),
-    ('l10', 73.15, (1.67, None)), ('l10', 76.9, (0.0, 1.14)),
+    ('s1', 0.7, None), ('s2', 2.5, None), ('s3', 6.2, None),
+    ('s4a', 9.5, None), ('s4b', 12.3, None), ('s4c', 14.6, None), ('s4d', 16.3, None),
+    ('s5a', 19.6, None), ('s5b', 25.9, None), ('s5c', 27.7, None),
+    ('s6', 29.2, None), ('s7a', 33.8, None), ('s7b', 35.9, None),
+    ('s8', 38.7, None), ('s9', 43.6, None), ('s10', 48.6, None),
+    ('s11a', 55.6, None), ('s11b', 57.2, None),
 ]
 for k, at, seg in cues:
     end = place(k, at, seg)
@@ -561,7 +611,7 @@ fx = sfx * (0.6 + 0.4 * duck)
 mix = mus * 0.74 + fx * 0.7 + vo * 0.95
 # tail fade with the picture
 ft = np.arange(N) / SR
-mix *= np.clip(1 - (ft - 80.9) / 1.1, 0, 1)[:, None]
+mix *= np.clip(1 - (ft - 64.8) / 1.1, 0, 1)[:, None]
 mix = hp(mix, 25)
 peak = np.abs(mix).max()
 mix = mix / peak * 0.89

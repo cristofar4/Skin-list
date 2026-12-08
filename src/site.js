@@ -19,6 +19,8 @@ import { Cutout, loadCutout } from './cutout.js';
   };
   const params = new URLSearchParams(location.search);
   const CAPTURE = params.has('capture');
+  // rec: the trailer recorder drives a virtual clock; hold: wait for __site.go() before the intro
+  const REC = params.has('rec'), HOLD = params.has('hold');
   if (CAPTURE) document.documentElement.classList.add('cap');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -522,7 +524,11 @@ import { Cutout, loadCutout } from './cutout.js';
     state.owned = [...new Set([...state.owned, ...state.cart])];
     state.cart = [];
     store.set('owned', state.owned); store.set('balance', state.balance);
+    // the history list above grows and the cart empties; keep the pay button where the pointer is
+    const y0 = $('#payBtn').getBoundingClientRect().top;
     saveCart(); renderProfile();
+    const dy = $('#payBtn').getBoundingClientRect().top - y0;
+    if (Math.abs(dy) > 1) window.scrollBy({ top: dy, behavior: 'instant' });
     const r = $('#payBtn').getBoundingClientRect();
     confetti(r.left + r.width / 2, r.top, 180);
     sfx.chime();
@@ -548,7 +554,7 @@ import { Cutout, loadCutout } from './cutout.js';
     const word = s.name.split(' ').pop().toUpperCase();
     return `<button class="card ${extraCls}" type="button" data-id="${s.id}" style="--glow:${GLOW[s.rarity]};--acc:${s.accent};--len:${Math.max(5, word.length)}" aria-label="${esc(s.name)}, ${esc(s.rarity)}, ${fmtNum(s.price)} Shards">
       <span class="ghost-word" aria-hidden="true">${esc(word)}</span>
-      <img class="${imgCls(s)}" src="${big ? s.cut : s.thumb}" alt="" loading="${CAPTURE ? 'eager' : 'lazy'}" decoding="async">
+      <img class="${imgCls(s)}" src="${big ? s.cut : s.thumb}" alt="" loading="${CAPTURE || REC ? 'eager' : 'lazy'}" decoding="${REC ? 'sync' : 'async'}">
       <span class="tag ${s.rarity}">${s.rarity}</span>
       <span class="price"><svg><use href="#i-shard"/></svg>${fmtNum(s.price)}</span>
       <span class="lab"><em class="ser">${esc(s.series)}</em><b>${esc(s.name)}</b><span class="stars">${starIcons(s.stars)}</span><span class="bio">${esc(s.bio)}</span></span>
@@ -862,7 +868,10 @@ import { Cutout, loadCutout } from './cutout.js';
   if (!raf) raf = requestAnimationFrame(loop);
   $('#avatar').src = AVATAR; $('#dropImg').src = byId.glacier.cut; $('#faqImg').src = byId.kitwire.cut;
   setTimeout(() => goTrack(Math.floor(TREND.length / 2) - 1), 80);
-  const heroReady = setSkin(0, CAPTURE ? { instant: true, quiet: true } : { intro: true, quiet: true });
+  let goNow = null;
+  const warm = Promise.all([texOf(SKINS[0].id), texOf(buddyFor(SKINS[0].id))]);
+  const held = HOLD ? warm.then(() => new Promise((r) => { goNow = r; })) : Promise.resolve();
+  const heroReady = held.then(() => setSkin(0, CAPTURE ? { instant: true, quiet: true } : { intro: true, quiet: true }));
   heroReady.then(() => {
     document.documentElement.classList.add('loaded');
     anchorUntil = now() + 2.2;
@@ -871,7 +880,7 @@ import { Cutout, loadCutout } from './cutout.js';
 
   // hooks for the trailer capture script
   window.__site = {
-    ready: heroReady.then(() => Promise.race([
+    ready: HOLD ? warm.then(() => Promise.all([...document.images].map((im) => (im.complete ? 0 : new Promise((r) => { im.addEventListener('load', r); im.addEventListener('error', r); }))))) : heroReady.then(() => Promise.race([
       Promise.all([...document.images].filter((im) => im.loading !== 'lazy').map((im) => (im.complete ? 0 : new Promise((r) => { im.addEventListener('load', r); im.addEventListener('error', r); })))),
       new Promise((r) => setTimeout(r, 4000))
     ])).then(() => new Promise((r) => setTimeout(r, 120))),
@@ -879,6 +888,7 @@ import { Cutout, loadCutout } from './cutout.js';
     play: (name, t, who) => { (who === 'buddy' ? buddy : main).play(name, t); },
     pointer: (x, y) => { ptr.tx = ptr.x = x; ptr.ty = ptr.y = y; },
     freeze: (t) => { frozen = t; frame(t); },
-    images: () => ({})
+    images: () => ({}),
+    go: () => { if (goNow) goNow(); return heroReady; }
   };
 }

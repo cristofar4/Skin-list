@@ -16,7 +16,7 @@ const times = opt('times', null);
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const srv = await serve(path.resolve(root));
-  const url = `http://127.0.0.1:${srv.address().port}/film/film.html?w=${Wd}&h=${Hd}`;
+  const url = `http://127.0.0.1:${srv.address().port}/film/film.html?w=${Wd}&h=${Hd}${argv.includes('--clean') ? '&clean' : ''}`;
   const jobs = times
     ? times.split(',').map((t) => ({ t: +t, file: path.join(out, `test_${(+t).toFixed(2)}.jpg`) }))
     : Array.from({ length: Math.round((to - from) * fps) }, (_, i) => {
