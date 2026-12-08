@@ -8,7 +8,7 @@
   "cardH": 1000
  },
  "courier": {
-  "w": 504,
+  "w": 503,
   "h": 827,
   "accent": "#469fd2",
   "bust": true,
@@ -16,8 +16,8 @@
   "cardH": 903
  },
  "azure": {
-  "w": 377,
-  "h": 727,
+  "w": 376,
+  "h": 726,
   "accent": "#0770d2",
   "bust": false,
   "cardW": 533,
@@ -25,22 +25,22 @@
  },
  "void": {
   "w": 467,
-  "h": 937,
+  "h": 932,
   "accent": "#3f50d2",
   "bust": true,
   "cardW": 694,
   "cardH": 1000
  },
  "gilded": {
-  "w": 486,
-  "h": 1277,
+  "w": 484,
+  "h": 1276,
   "accent": "#d29c3e",
   "bust": false,
   "cardW": 563,
   "cardH": 1000
  },
  "warden": {
-  "w": 688,
+  "w": 736,
   "h": 1273,
   "accent": "#567fd2",
   "bust": true,
@@ -49,15 +49,15 @@
  },
  "kitwire": {
   "w": 552,
-  "h": 719,
+  "h": 718,
   "accent": "#2ca5d2",
   "bust": true,
   "cardW": 736,
   "cardH": 736
  },
  "flynight": {
-  "w": 672,
-  "h": 692,
+  "w": 671,
+  "h": 691,
   "accent": "#d27c56",
   "bust": true,
   "cardW": 736,
@@ -65,15 +65,15 @@
  },
  "ironveil": {
   "w": 735,
-  "h": 1266,
+  "h": 1261,
   "accent": "#186fd2",
   "bust": true,
   "cardW": 580,
   "cardH": 1000
  },
  "glacier": {
-  "w": 603,
-  "h": 1132,
+  "w": 736,
+  "h": 1176,
   "accent": "#37a1d2",
   "bust": false,
   "cardW": 612,
@@ -89,7 +89,7 @@
  },
  "wraith": {
   "w": 576,
-  "h": 814,
+  "h": 989,
   "accent": "#d29956",
   "bust": false,
   "cardW": 562,

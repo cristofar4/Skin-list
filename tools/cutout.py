@@ -1,12 +1,13 @@
 """Cut skins out of their backgrounds for the site.
 
-usage: python cutout.py <isnet.onnx> <outDir> id=path [id=path ...]
+usage: python cutout.py <model.onnx> <outDir> id=path[:lo:hi] [id=path ...]
 
 For every image it writes
   <id>.jpg  card art (original framing, max 1000px tall)
   <id>.png  transparent cutout, trimmed, max 1300px tall
 and prints a JSON summary with the dominant accent colour of each cutout.
-The segmentation model is ISNet (general use), run with onnxruntime.
+The segmentation model is BiRefNet (general) or ISNet, run with onnxruntime;
+the model type is detected from its input name.
 """
 import json
 import sys
@@ -19,12 +20,19 @@ from scipy import ndimage
 R = 1024
 
 
-def mask_for(sess, im, lo=0.08, hi=0.92):
+def predict(sess, im):
+    name = sess.get_inputs()[0].name
     x = np.asarray(im.convert('RGB').resize((R, R), Image.BILINEAR), dtype=np.float32)
-    x = (x - 128.0) / 256.0
-    x = x.transpose(2, 0, 1)[None]
-    m = sess.run(['output'], {'input': x})[0][0, 0]
-    m = np.clip(m, 0, 1)
+    if name == 'input_image':  # BiRefNet: ImageNet normalisation, logits out
+        x = (x / 255.0 - np.array([0.485, 0.456, 0.406], np.float32)) / np.array([0.229, 0.224, 0.225], np.float32)
+        m = sess.run(None, {name: x.transpose(2, 0, 1)[None].astype(np.float32)})[0][0, 0]
+        return 1 / (1 + np.exp(-m))
+    x = (x - 128.0) / 256.0  # ISNet
+    return np.clip(sess.run(None, {name: x.transpose(2, 0, 1)[None]})[0][0, 0], 0, 1)
+
+
+def mask_for(sess, im, lo=0.08, hi=0.92, fill=False):
+    m = predict(sess, im)
     mi = Image.fromarray((m * 255).astype(np.uint8)).resize(im.size, Image.BICUBIC)
     a = np.asarray(mi, dtype=np.float32) / 255.0
     # level stretch: weak bodies (busy backgrounds) need a lower window
@@ -36,7 +44,7 @@ def mask_for(sess, im, lo=0.08, hi=0.92):
     if n:
         sizes = ndimage.sum(solid, lab, range(1, n + 1))
         keep = np.isin(lab, 1 + np.where(sizes >= max(sizes.max() * 0.04, 400))[0])
-        filled = ndimage.binary_fill_holes(keep)
+        filled = ndimage.binary_fill_holes(keep) if fill else keep
         near = ndimage.binary_dilation(filled, iterations=6)
         soft = ndimage.gaussian_filter(filled.astype(np.float32), 1.2)
         a = np.where(near, np.maximum(a, soft), 0)
@@ -92,12 +100,13 @@ def accent(rgb, a):
 
 def main():
     model, out = sys.argv[1], sys.argv[2]
-    sess = ort.InferenceSession(model)
+    sess = ort.InferenceSession(model, providers=['CPUExecutionProvider'])
     info = {}
     for arg in sys.argv[3:]:
         sid, rest = arg.split('=', 1)
         path, *lv = rest.split(':')
-        lo, hi = (float(lv[0]), float(lv[1])) if lv else (0.08, 0.92)
+        lo, hi = (float(lv[0]), float(lv[1])) if len(lv) >= 2 else (0.08, 0.92)
+        fill = 'fill' in lv
         im = Image.open(path).convert('RGB')
         # card art
         card = im.copy()
@@ -105,7 +114,7 @@ def main():
             card = card.resize((round(card.width * 1000 / card.height), 1000), Image.LANCZOS)
         card.save(f'{out}/{sid}.jpg', quality=86, optimize=True, progressive=True)
         # cutout
-        a = mask_for(sess, im, lo, hi)
+        a = mask_for(sess, im, lo, hi, fill)
         rgb = np.asarray(im, dtype=np.float32)
         rgb = decontaminate(rgb, a)
         rgba = np.dstack([rgb, a * 255]).astype(np.uint8)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Skins List</title>
-<meta name="claude:search" content="Skins List is a dark glassmorphic catalog of game character skins and outfits, with live skins that pop out of phone screens and wave, say hi, salute, dance or throw a slipper at a friend. Browse popular and trending skins, preview them on stage, manage a profile and check out with sample payment methods. It looks like a teal-on-graphite game store or skin shop app with frosted glass panels.">
+<meta name="claude:search" content="Skins List is a dark glassmorphic catalog of game character skins and outfits, with live skins that pop out of phone screens and wave, say hi, salute, dance, spin and strike a hero pose. Browse popular and trending skins, preview them on stage, manage a profile and check out with sample payment methods. It looks like a teal-on-graphite game store or skin shop app with frosted glass panels.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f2427">
 <meta name="description" content="Skins List: every character and outfit in one glass display case. Preview skins up close, make them emote, and equip your favourite.">
@@ -31,7 +31,7 @@
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 10.5h8M8 13.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-salute" viewBox="0 0 24 24"><path d="M4 21V4m0 1h12l-2.5 4L16 13H4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.6" fill="currentColor"/><circle cx="17.5" cy="16" r="2.6" fill="currentColor"/></symbol>
-  <symbol id="i-slipper" viewBox="0 0 24 24"><path d="M7.5 3.5c3.3 0 5.4 3.4 5.4 8.6 0 5.6-1.7 8.4-5.4 8.4S2.2 17.7 2.2 12 4.2 3.5 7.5 3.5z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 9.5c2.8-1.6 6.3-1.6 9.4 0" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M15.5 8.5c2.2-.4 4.4.2 6 1.6m-5.6 2.6c1.6.1 3 .5 4.4 1.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-pose" viewBox="0 0 24 24"><path d="M12 2.5 13.6 7l4.6.2-3.6 2.9 1.3 4.5L12 12l-3.9 2.6 1.3-4.5-3.6-2.9 4.6-.2z" fill="currentColor"/><path d="M4 19.5c2.4-1.6 5.1-2.4 8-2.4s5.6.8 8 2.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3 15.5l1.6.6M21 15.5l-1.6.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
   <symbol id="i-spin" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.2l2.2 11h10.4L20 7.5H6.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="19" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
@@ -49,9 +49,12 @@
   <symbol id="i-logout" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M8 12h8" stroke="#1f2427" stroke-width="2.4" stroke-linecap="round"/></symbol>
 </svg>
 
+<div class="preload" id="preload" aria-hidden="true"><svg class="pl-logo"><use href="#i-logo"/></svg><span class="pl-bar"><i id="plBar"></i></span><span class="pl-t">Loading the display case</span></div>
+
 <a class="skip" href="#skins">Skip to the skins</a>
 
 <header class="nav" id="nav">
+  <span class="progress" id="progress" aria-hidden="true"></span>
   <div class="nav-in">
     <a class="brand" href="#home" aria-label="Skins List home"><svg><use href="#i-logo"/></svg><span>Skins List</span></a>
     <nav class="links" id="links" aria-label="Main">
@@ -76,7 +79,7 @@
   <section class="hero" id="home">
     <div class="hero-copy">
       <h1><span class="ln">Skins List</span> <span class="ln">All Characters &amp; Outfits!</span></h1>
-      <p class="lede">If you are looking for a full list of all skins and outfits, this is it. Every character steps out of the screen to wave, say hi, salute, dance or throw a slipper at a friend.</p>
+      <p class="lede">If you are looking for a full list of all skins and outfits, this is it. Every character steps out of the screen in full 3D light to wave, say hi, salute, dance, spin and land a hero pose.</p>
       <div class="cta-row">
         <a class="btn" href="#skins">Browse skins</a>
         <a class="btn-ghost" href="#trailer"><svg class="ic"><use href="#i-play"/></svg>Watch trailer</a>
@@ -84,10 +87,10 @@
       <div class="dock glass" id="dock" role="toolbar" aria-label="Emotes">
         <button type="button" data-emote="wave"><svg><use href="#i-wave"/></svg><span>Wave</span></button>
         <button type="button" data-emote="hello"><svg><use href="#i-chat"/></svg><span>Say hi</span></button>
-        <button type="button" data-emote="slipper" class="hot"><svg><use href="#i-slipper"/></svg><span>Slipper</span></button>
         <button type="button" data-emote="salute"><svg><use href="#i-salute"/></svg><span>Salute</span></button>
         <button type="button" data-emote="dance"><svg><use href="#i-music"/></svg><span>Dance</span></button>
         <button type="button" data-emote="spin"><svg><use href="#i-spin"/></svg><span>Spin</span></button>
+        <button type="button" data-emote="pose" class="hot"><svg><use href="#i-pose"/></svg><span>Pose</span></button>
       </div>
       <p class="dock-note" id="stageHint">Tap a skin or pick an emote. Drag to tilt them.</p>
     </div>
@@ -119,9 +122,10 @@
     <div class="stage" id="stage">
       <canvas id="stageCanvas" aria-label="Live skins stepping out of the phone screens"></canvas>
       <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
-      <div class="bonk" id="bonk" aria-hidden="true">Bonk!</div>
     </div>
   </section>
+
+  <div class="marquee" aria-hidden="true"><div class="mq-in" id="mq"></div></div>
 
   <section class="band app" id="app">
     <div class="wrap">
@@ -246,22 +250,23 @@
 
   <section class="band" id="trailer">
     <div class="wrap">
-      <div class="sec-head center"><div><h2>Watch the trailer</h2><p class="sub">A short film from inside the display case.</p></div></div>
+      <div class="sec-head center"><div><h2>Watch the trailer</h2><p class="sub">A guided tour of the whole store, from the first drop to checkout.</p></div></div>
       <div class="video glass">
-        <video id="video" controls playsinline preload="metadata" poster="assets/trailer-poster.jpg">
+        <video id="video" playsinline preload="metadata" poster="assets/trailer-poster.jpg">
           <source src="assets/trailer.mp4" type="video/mp4">
         </video>
+        <button class="play-cover" id="playCover" type="button" aria-label="Play the trailer"><span class="pc-btn"><svg><use href="#i-play"/></svg></span><span class="pc-t">Play the trailer <small>1:15</small></span></button>
       </div>
     </div>
   </section>
 
   <section class="band" id="faq">
     <div class="wrap faq">
-      <div class="faq-side"><h2>Questions</h2><p>Short answers about Shards, previews and the slipper. Anything else, write to the team at the address in the footer.</p><div class="faq-pal"><img id="faqImg" alt="Kitwire waving hello" width="260" height="325"><span>Ask me anything!</span></div></div>
+      <div class="faq-side"><h2>Questions</h2><p>Short answers about Shards, previews and emotes. Anything else, write to the team at the address in the footer.</p><div class="faq-pal"><img id="faqImg" alt="Kitwire waving hello" width="260" height="325"><span>Ask me anything!</span></div></div>
       <div class="faq-list">
         <details open><summary>What are Shards?</summary><p>Shards are the store currency in this demo. Every price on the page is in Shards and the cart takes them straight from your wallet balance.</p></details>
-        <details><summary>Can I preview a skin before buying?</summary><p>Yes. Choose any skin and it pops out of the phone at the top of the page. Try every emote, including the slipper toss, as many times as you like.</p></details>
-        <details><summary>Who gets hit by the slipper?</summary><p>The friend in the second phone. They will rub their head, see a few stars and forgive you right away.</p></details>
+        <details><summary>Can I preview a skin before buying?</summary><p>Yes. Choose any skin and it pops out of the phone at the top of the page. Try every emote, from the wave to the hero pose, as many times as you like.</p></details>
+        <details><summary>What does the hero pose do?</summary><p>The skin crouches, launches and lands with a shockwave of light. Tap Pose in the emote bar, or press Choose skin to see it.</p></details>
         <details><summary>Does it work on my phone?</summary><p>The whole page is built for touch: tap a character to make it react, swipe the trending row, and check out from the same glass panels.</p></details>
       </div>
     </div>

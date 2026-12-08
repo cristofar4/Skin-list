@@ -62,16 +62,23 @@ import { Cutout, loadCutout } from './cutout.js';
       g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.25, c.currentTime + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.45);
       n.connect(f).connect(g).connect(c.destination); n.start();
     },
-    bonk() {
+    thump() {
       const c = audio(); if (!c) return;
       const o = c.createOscillator(), g = c.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(520, c.currentTime); o.frequency.exponentialRampToValueAtTime(120, c.currentTime + 0.25);
-      g.gain.setValueAtTime(0.4, c.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.35);
-      o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 0.4);
-      const n = noise(c, 0.08), ng = c.createGain(); ng.gain.setValueAtTime(0.3, c.currentTime); ng.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.07);
-      n.connect(ng).connect(c.destination); n.start();
-      // little dizzy chimes
-      [0, 0.12, 0.24].forEach((d, i) => { const o2 = c.createOscillator(), g2 = c.createGain(); o2.type = 'triangle'; o2.frequency.value = [1568, 1319, 1760][i]; g2.gain.setValueAtTime(0.0001, c.currentTime + 0.3 + d); g2.gain.exponentialRampToValueAtTime(0.08, c.currentTime + 0.32 + d); g2.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.6 + d); o2.connect(g2).connect(c.destination); o2.start(c.currentTime + 0.3 + d); o2.stop(c.currentTime + 0.7 + d); });
+      o.type = 'sine'; o.frequency.setValueAtTime(140, c.currentTime); o.frequency.exponentialRampToValueAtTime(42, c.currentTime + 0.3);
+      g.gain.setValueAtTime(0.5, c.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.45);
+      o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 0.5);
+      const n = noise(c, 0.25), f = c.createBiquadFilter(), ng = c.createGain(); f.type = 'lowpass'; f.frequency.value = 900;
+      ng.gain.setValueAtTime(0.25, c.currentTime); ng.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.22);
+      n.connect(f).connect(ng).connect(c.destination); n.start();
+    },
+    shimmer() {
+      const c = audio(); if (!c) return;
+      [1318.5, 1760, 2093, 2637].forEach((fr, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = fr; const t = c.currentTime + 0.15 + i * 0.09; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.6); });
+      const n = noise(c, 0.8), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.Q.value = 2;
+      f.frequency.setValueAtTime(800, c.currentTime); f.frequency.exponentialRampToValueAtTime(6000, c.currentTime + 0.7);
+      g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.06, c.currentTime + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.8);
+      n.connect(f).connect(g).connect(c.destination); n.start();
     },
     pop() {
       const c = audio(); if (!c) return;
@@ -144,16 +151,47 @@ import { Cutout, loadCutout } from './cutout.js';
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight('#e6f8f8', '#1a2023', 1.5));
-  const keyL = new THREE.DirectionalLight('#fff4e8', 2.2); keyL.position.set(3, 5, 6); scene.add(keyL);
-  const rimL = new THREE.DirectionalLight('#5ff0f0', 1.4); rimL.position.set(-4, 2, -2); scene.add(rimL);
-  // floating dust motes in front of the phones
+  // a soft round sprite for motes and sparks
+  const dotTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+  })();
   const motes = (() => {
-    const n = 160, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3);
+    const n = 180, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { p[i * 3] = (Math.random() - 0.3) * 9; p[i * 3 + 1] = (Math.random() - 0.5) * 6; p[i * 3 + 2] = (Math.random() - 0.5) * 3; }
     g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    const m = new THREE.Points(g, new THREE.PointsMaterial({ color: '#9ff6f4', size: 0.02, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const m = new THREE.Points(g, new THREE.PointsMaterial({ color: '#9ff6f4', map: dotTex, size: 0.05, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
     scene.add(m); return m;
+  })();
+  // sparks that rise off a skin while it materialises
+  const sparks = (() => {
+    const N = 260, g = new THREE.BufferGeometry();
+    const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.07, map: dotTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    pts.frustumCulled = false; pts.renderOrder = 6; scene.add(pts);
+    const P = Array.from({ length: N }, () => ({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, c: new THREE.Color() }));
+    let next = 0;
+    return {
+      emit(x, y, z, c, n = 1, spread = 0.3) {
+        for (let i = 0; i < n; i++) {
+          const q = P[next++ % N];
+          q.life = 1; q.x = x + (Math.random() - 0.5) * spread; q.y = y + (Math.random() - 0.5) * 0.04; q.z = z + (Math.random() - 0.5) * 0.1;
+          q.vx = (Math.random() - 0.5) * 0.25; q.vy = 0.25 + Math.random() * 0.55; q.vz = (Math.random() - 0.5) * 0.2; q.c.copy(c);
+        }
+      },
+      step(dt) {
+        for (let i = 0; i < N; i++) {
+          const q = P[i];
+          if (q.life > 0) { q.life -= dt * 1.1; q.vy *= 0.985; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; }
+          const k = Math.max(0, q.life);
+          pos[i * 3] = q.x; pos[i * 3 + 1] = q.y; pos[i * 3 + 2] = q.z;
+          col[i * 3] = q.c.r * k; col[i * 3 + 1] = q.c.g * k; col[i * 3 + 2] = q.c.b * k;
+        }
+        g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
+      }
+    };
   })();
 
   const camera = new THREE.PerspectiveCamera(22, 1, 0.1, 80);
@@ -169,8 +207,7 @@ import { Cutout, loadCutout } from './cutout.js';
     if (cache[id]) return cache[id];
     const t = await texOf(id);
     if (!cache[id]) {
-      const c = new Cutout(byId[id], t);
-      c.attachFx(scene);
+      const c = new Cutout(byId[id], t, { depth: 0.06, relight: 0.6 });
       c.onEvent = onCharEvent;
       c.base = { pos: new THREE.Vector3(), scale: 1, roll: 0 };
       c.root.visible = false;
@@ -180,7 +217,7 @@ import { Cutout, loadCutout } from './cutout.js';
     return cache[id];
   }
   let main = null, buddy = null, dragYaw = 0;
-  const swap = { t: -10, from: null };
+  const swap = { t: -10, from: null, bt: -10 };
   const anchors = { main: null, side: null };
   const BUDDY = 'gilded';
   const buddyFor = (id) => (id === BUDDY ? 'azure' : BUDDY);
@@ -188,8 +225,8 @@ import { Cutout, loadCutout } from './cutout.js';
   function fit(ch, slot) {
     const A = anchors[slot]; if (!A) return;
     const s = ch.skin;
-    let h = s.bust ? A.ph * (slot === 'main' ? 0.8 : 0.74) : A.ph * (slot === 'main' ? 0.76 : 0.78);
-    const maxW = A.pw * (s.bust ? 1.2 : 1.05);
+    let h = s.bust ? A.ph * (slot === 'main' ? 0.78 : 0.72) : A.ph * (slot === 'main' ? 0.76 : 0.76);
+    const maxW = A.pw * (s.bust ? 1.18 : 1.05);
     if (h * ch.aspect > maxW) h = maxW / ch.aspect;
     const drop = s.bust ? A.ph * (slot === 'main' ? 0.2 : 0.16) : 0;
     ch.base.pos.copy(A.pos).addScaledVector(A.down, drop);
@@ -209,22 +246,28 @@ import { Cutout, loadCutout } from './cutout.js';
     const s = SKINS[state.sel];
     updateSheet();
     const token = ++skinToken;
-    const [next, nb] = await Promise.all([getChar(s.id), getChar(buddyFor(s.id))]);
+    const nbId = buddyFor(s.id);
+    const [next, nb] = await Promise.all([getChar(s.id), getChar(nbId)]);
     if (token !== skinToken) return;
     const t = now();
-    if (main && main !== next && !opts.instant) { swap.t = t; swap.from = main; }
+    const buddyChanged = buddy && buddy !== nb;
+    if (main && main !== next && !opts.instant) swap.from = main;
     for (const id in cache) if (cache[id] !== next && cache[id] !== nb && cache[id] !== swap.from) cache[id].root.visible = false;
+    if (main !== next || opts.intro) { swap.t = opts.instant ? -10 : t + (opts.intro ? 0.7 : 0); next.reveal(opts.instant ? 1 : 0); }
+    if (buddyChanged || opts.intro) { swap.bt = opts.instant ? -10 : t + (opts.intro ? 1.05 : 0.25); nb.reveal(opts.instant ? 1 : 0); }
     main = next; buddy = nb;
     dragYaw = 0;
     place(main, 'main');
     place(buddy, 'side');
-    if (opts.instant) swap.t = -10;
-    if (!opts.quiet) setTimeout(() => main && !main.busy(now()) && emote('hello', true), opts.instant ? 0 : 650);
+    if (!opts.instant && !opts.quiet) sfx.shimmer();
+    if (!opts.quiet) setTimeout(() => main && !main.busy(now()) && emote('hello', true), opts.instant ? 0 : 950);
     // warm up the neighbours so the arrows feel instant
     texOf(SKINS[(state.sel + 1) % SKINS.length].id); texOf(SKINS[(state.sel + SKINS.length - 1) % SKINS.length].id);
   }
   function updateSheet() {
     const s = SKINS[state.sel];
+    const sheet = $('#sheet');
+    sheet.classList.remove('swap'); void sheet.offsetWidth; sheet.classList.add('swap');
     $('#sName').textContent = s.name;
     $('#sStars').innerHTML = starIcons(s.stars);
     $('#sType').textContent = s.type;
@@ -236,6 +279,7 @@ import { Cutout, loadCutout } from './cutout.js';
     $('#chooseBtn').textContent = owned ? 'Equipped' : state.cart.includes(s.id) ? 'In your cart' : 'Choose skin';
     const b = byId[buddyFor(s.id)];
     $('#bName').textContent = b.name; $('#bStars').innerHTML = starIcons(b.stars);
+    heroEl.style.setProperty('--acc', s.accent || '#45d6d9');
   }
 
   // time base (frozen in capture mode for deterministic screenshots)
@@ -243,29 +287,32 @@ import { Cutout, loadCutout } from './cutout.js';
   const now = () => (frozen != null ? frozen : performance.now() / 1000);
 
   // character events -> ui
-  const bubble = $('#bubble'), bonkEl = $('#bonk');
+  const bubble = $('#bubble');
   const _p = new THREE.Vector3();
-  let bubbleFor = null, bubbleUntil = 0, bonkFor = null;
+  let bubbleFor = null, bubbleUntil = 0;
   function screenOf(ch, dy = 0.14) {
     ch.headWorld(_p, dy);
     _p.project(camera);
     return { x: (_p.x * 0.5 + 0.5) * W, y: (-_p.y * 0.5 + 0.5) * H };
   }
-  function onCharEvent(name, act, text) {
+  function onCharEvent(name, act, info) {
     const ch = Object.values(cache).find((c) => c.actions.includes(act));
-    if (name === 'say' && ch) {
-      bubble.textContent = text;
-      bubbleFor = ch; bubbleUntil = now() + Math.min(act.dur * 0.8, act.name === 'slipper' ? 0.9 : 1.9);
+    if (!ch) return;
+    if (name === 'say') {
+      bubble.textContent = info;
+      bubbleFor = ch; bubbleUntil = now() + Math.min(act.dur * 0.8, 1.9);
       bubble.classList.add('show');
       sfx.pop();
     }
-    if (name === 'throw') sfx.whoosh();
-    if (name === 'hit') {
-      bonkFor = act.target;
-      bonkEl.classList.remove('show'); void bonkEl.offsetWidth; bonkEl.classList.add('show');
-      heroEl.classList.remove('shake'); void heroEl.offsetWidth; if (!state.calm) heroEl.classList.add('shake');
-      sfx.bonk();
+    if (name === 'pulse') {
+      if (act.name === 'pose') { sfx.thump(); heroEl.classList.remove('jolt'); void heroEl.offsetWidth; if (!state.calm) heroEl.classList.add('jolt'); burst(ch, 26); }
+      else if (act.name === 'spin') sfx.whoosh();
+      else if (act.name === 'dance' && info % 2 === 0) sfx.tick();
     }
+  }
+  function burst(ch, n) {
+    const b = ch.base, w = b.scale * ch.aspect;
+    for (let i = 0; i < n; i++) sparks.emit(b.pos.x + (Math.random() - 0.5) * w * 0.8, b.pos.y + 0.02, b.pos.z + 0.1, ch.u.uRimC.value, 1, 0.05);
   }
 
   // emotes
@@ -274,12 +321,8 @@ import { Cutout, loadCutout } from './cutout.js';
     const ch = who || main;
     if (!ch) return;
     const t = now();
-    if (ch.busy(t) || (ch === main && swap.t + 1 > t)) return;
-    if (name === 'slipper') {
-      const target = ch === main ? buddy : main;
-      if (target.busy(t)) return;
-      ch.play('slipper', t, { target });
-    } else ch.play(name, t);
+    if (ch.busy(t) || (ch === main && swap.t + 1.1 > t)) return;
+    ch.play(name, t);
     if (!auto) lastInput = performance.now();
   }
   $('#dock').addEventListener('click', (e) => { const b = e.target.closest('button[data-emote]'); if (b) emote(b.dataset.emote); });
@@ -287,15 +330,15 @@ import { Cutout, loadCutout } from './cutout.js';
   $('#nextSkin').addEventListener('click', () => { setSkin(state.sel + 1); sfx.tick(); lastInput = performance.now(); });
   $('#chooseBtn').addEventListener('click', () => {
     const s = SKINS[state.sel];
-    if (state.owned.includes(s.id)) { toast(`${s.name} is already in your locker.`); emote('dance'); return; }
+    if (state.owned.includes(s.id)) { toast(`${s.name} is already in your locker.`); emote('pose'); return; }
     addToCart(s.id);
-    emote('dance');
+    emote('pose');
     const r = $('#chooseBtn').getBoundingClientRect();
     confetti(r.left + r.width / 2, r.top, 90);
     sfx.chime();
   });
 
-  // pointer: tilt towards the cursor, drag to turn, click to react
+  // pointer: the key light and the skins follow the cursor, drag to turn, click to react
   const ptr = { x: 0, y: 0, tx: 0, ty: 0, down: false, sx: 0, moved: 0, yaw0: 0 };
   const ray = new THREE.Raycaster();
   addEventListener('pointermove', (e) => {
@@ -323,8 +366,7 @@ import { Cutout, loadCutout } from './cutout.js';
     const ch = ptr.down;
     ptr.down = false; canvas.style.cursor = '';
     if (ptr.moved > 6) { lastInput = performance.now(); return; }
-    if (ch === main) emote(['hello', 'wave', 'spin', 'dance', 'salute'][Math.floor(Math.random() * 5)]);
-    if (ch === buddy) emote('slipper', false, buddy);
+    emote(['hello', 'wave', 'spin', 'dance', 'salute', 'pose'][Math.floor(Math.random() * 6)], false, ch);
   });
 
   // layout: anchor each phone slot so the skins pop out of the screens
@@ -355,62 +397,76 @@ import { Cutout, loadCutout } from './cutout.js';
     anchorTo(phSide, 'side', 0.3);
     for (const id in cache) { const c = cache[id]; if (c.slot) fit(c, c.slot); }
   }
+  function reanchor() {
+    anchorTo(phMain, 'main', 0.16);
+    anchorTo(phSide, 'side', 0.3);
+    for (const id in cache) { const c = cache[id]; if (c.slot) fit(c, c.slot); }
+  }
+  let anchorUntil = 0;
   const ro = new ResizeObserver(layout);
   ro.observe(heroEl);
   layout();
 
   // render loop (paused when off-screen)
-  let visible = true, raf = 0;
+  let visible = true, raf = 0, lastT = 0;
   const io = new IntersectionObserver((en) => { visible = en[0].isIntersecting; if (visible && !raf) raf = requestAnimationFrame(loop); }, { threshold: 0 });
   io.observe(heroEl);
   const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
   let lastBuddy = 0, buddyMove = 0;
+  function materialise(ch, k, sparkle) {
+    const r = THREE.MathUtils.clamp(k, 0, 1);
+    ch.reveal(ease(r));
+    if (sparkle && r > 0 && r < 1 && !state.calm) {
+      const b = ch.base, w = b.scale * ch.aspect, y = b.pos.y + ease(r) * b.scale * 1.05;
+      sparks.emit(b.pos.x + (Math.random() - 0.5) * w * 0.7, y, b.pos.z + 0.12, ch.u.uRimC.value, 2, 0.1);
+    }
+  }
   function frame(t) {
+    const dt = Math.min(0.05, Math.max(0, t - lastT)); lastT = t;
     ptr.x += (ptr.tx - ptr.x) * 0.06; ptr.y += (ptr.ty - ptr.y) * 0.06;
     const drift = state.calm ? 0 : 1;
-    camera.position.set(ptr.x * 0.12 * drift, ptr.y * 0.06 * drift, CAM_D);
-    camera.lookAt(ptr.x * 0.12 * drift, ptr.y * 0.06 * drift, 0);
+    camera.position.set(ptr.x * 0.14 * drift, ptr.y * 0.07 * drift, CAM_D);
+    camera.lookAt(ptr.x * 0.14 * drift, ptr.y * 0.07 * drift, 0);
     if (!ptr.down) dragYaw *= 0.9;
+    if (t < anchorUntil) reanchor();
     if (main) {
-      main.setLook(THREE.MathUtils.clamp(ptr.x * 0.32 * drift + dragYaw, -0.8, 0.8), THREE.MathUtils.clamp(-ptr.y * 0.1 * drift, -0.15, 0.15));
-      buddy.setLook(THREE.MathUtils.clamp(ptr.x * 0.22 * drift - 0.12, -0.6, 0.6), 0);
-      // swap: the old skin spins away, the new one drops into the phone
+      // key light follows the cursor (with a slow orbit when it rests)
+      const lx = ptr.x * 1.3 + Math.sin(t * 0.4) * 0.25 * drift, ly = ptr.y * 0.9 + 0.55;
+      main.setLight(lx, ly, 0.75); buddy.setLight(lx - 0.3, ly, 0.75);
+      main.setLook(THREE.MathUtils.clamp(ptr.x * 0.34 * drift + dragYaw, -0.8, 0.8), THREE.MathUtils.clamp(-ptr.y * 0.1 * drift, -0.15, 0.15));
+      buddy.setLook(THREE.MathUtils.clamp(ptr.x * 0.24 * drift - 0.12 + (ptr.down === buddy ? dragYaw : 0), -0.7, 0.7), 0);
+      // swap: the old skin dissolves out, the new one is scanned in
       const k = t - swap.t;
-      const b = main.base;
-      if (k < 1.1 && swap.from && swap.from !== main) {
-        const out = ease(k / 0.4);
-        swap.from.root.visible = out < 1;
-        swap.from.root.scale.setScalar(swap.from.base.scale * (1 - out * 0.9));
-        swap.from.lookYaw = out * 4;
-        const inn = ease((k - 0.25) / 0.6);
-        const over = inn < 1 ? 1 + Math.sin(inn * Math.PI) * 0.1 : 1;
-        main.root.scale.setScalar(Math.max(0.001, b.scale * inn * over));
-        main.root.position.copy(b.pos); main.root.position.y += (1 - inn) * 0.6 * b.scale;
-      } else {
-        if (swap.from && swap.from !== main) { swap.from.root.visible = false; swap.from = null; }
-        main.root.scale.setScalar(b.scale); main.root.position.copy(b.pos);
+      if (swap.from && swap.from !== main) {
+        const out = 1 - k / 0.4;
+        if (out <= 0) { swap.from.root.visible = false; swap.from.reveal(1); swap.from = null; }
+        else { swap.from.reveal(Math.max(0, out)); swap.from.root.visible = true; }
       }
-      main.root.rotation.z = b.roll;
-      buddy.root.scale.setScalar(buddy.base.scale); buddy.root.position.copy(buddy.base.pos); buddy.root.rotation.z = buddy.base.roll;
+      materialise(main, (k - 0.2) / 0.8, true);
+      materialise(buddy, (t - swap.bt) / 0.8, true);
+      for (const ch of [main, buddy]) { ch.root.scale.setScalar(ch.base.scale); ch.root.position.copy(ch.base.pos); ch.root.rotation.z = ch.base.roll; }
       // the friend in the side phone says hi now and then, like in the poster
-      if (!CAPTURE && !buddy.busy(t) && t - lastBuddy > 7 && !state.calm) { lastBuddy = t; buddy.play(['salute', 'wave'][buddyMove++ % 2], t); }
+      if (!CAPTURE && !buddy.busy(t) && t - lastBuddy > 7 && !state.calm && t - swap.bt > 1) { lastBuddy = t; buddy.play(['salute', 'wave', 'dance'][buddyMove++ % 3], t); }
       buddy.evaluate(t);
       main.evaluate(t);
       if (swap.from && swap.from.root.visible) swap.from.evaluate(t);
     }
+    sparks.step(dt);
     motes.rotation.y = t * 0.02;
     motes.position.y = Math.sin(t * 0.3) * 0.05;
     renderer.render(scene, camera);
     if (bubbleFor) {
       if (t > bubbleUntil) { bubble.classList.remove('show'); bubbleFor = null; }
-      else { const s = screenOf(bubbleFor, 0.05); bubble.style.left = s.x + 'px'; bubble.style.top = s.y + 'px'; }
+      else {
+        const s = screenOf(bubbleFor, 0.05), bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+        bubble.style.left = THREE.MathUtils.clamp(s.x, 12 + bw * 0.1, W - bw * 0.9 - 12) + 'px';
+        bubble.style.top = Math.max(s.y, bh * 1.2 + 76) + 'px';
+      }
     }
-    if (bonkFor) { const s = screenOf(bonkFor, 0.12); bonkEl.style.left = s.x + 'px'; bonkEl.style.top = s.y + 'px'; }
     const act = main && main.current(t);
     $$('#dock button').forEach((bt) => { bt.classList.toggle('on', !!act && act.name === bt.dataset.emote); bt.disabled = !!act && act.name !== bt.dataset.emote; });
-    if (!CAPTURE && state.idle && !state.calm && performance.now() - lastInput > 9000 && main && !main.busy(t) && !buddy.busy(t) && Math.random() < 0.004) {
-      if (Math.random() < 0.3) emote('slipper', true, Math.random() < 0.5 ? main : buddy);
-      else emote(['wave', 'hello', 'dance', 'salute', 'spin'][Math.floor(Math.random() * 5)], true, main);
+    if (!CAPTURE && state.idle && !state.calm && performance.now() - lastInput > 9000 && main && !main.busy(t) && Math.random() < 0.004) {
+      emote(['wave', 'hello', 'dance', 'salute', 'spin', 'pose'][Math.floor(Math.random() * 6)], true, main);
     }
   }
   function loop() {
@@ -488,33 +544,98 @@ import { Cutout, loadCutout } from './cutout.js';
     renderGrid();
   });
   const GLOW = { Legendary: 'rgba(255,210,122,.22)', Epic: 'rgba(69,214,217,.24)', Rare: 'rgba(160,180,255,.2)' };
-  function cardHTML(s, extraCls = '') {
-    return `<button class="card ${extraCls}" type="button" data-id="${s.id}" style="--glow:${GLOW[s.rarity]};--acc:${s.accent}" aria-label="${esc(s.name)}, ${esc(s.rarity)}, ${fmtNum(s.price)} Shards">
-      <img class="${imgCls(s)}" src="${s.thumb}" alt="" loading="${CAPTURE ? 'eager' : 'lazy'}" decoding="async">
+  function cardHTML(s, extraCls = '', big = false) {
+    const word = s.name.split(' ').pop().toUpperCase();
+    return `<button class="card ${extraCls}" type="button" data-id="${s.id}" style="--glow:${GLOW[s.rarity]};--acc:${s.accent};--len:${Math.max(5, word.length)}" aria-label="${esc(s.name)}, ${esc(s.rarity)}, ${fmtNum(s.price)} Shards">
+      <span class="ghost-word" aria-hidden="true">${esc(word)}</span>
+      <img class="${imgCls(s)}" src="${big ? s.cut : s.thumb}" alt="" loading="${CAPTURE ? 'eager' : 'lazy'}" decoding="async">
       <span class="tag ${s.rarity}">${s.rarity}</span>
       <span class="price"><svg><use href="#i-shard"/></svg>${fmtNum(s.price)}</span>
-      <span class="lab"><b>${esc(s.name)}</b><span class="stars">${starIcons(s.stars)}</span></span>
+      <span class="lab"><em class="ser">${esc(s.series)}</em><b>${esc(s.name)}</b><span class="stars">${starIcons(s.stars)}</span><span class="bio">${esc(s.bio)}</span></span>
+      <span class="foil" aria-hidden="true"></span>
     </button>`;
+  }
+  // bento packing: every row is always full. A big feature card and a few wide
+  // cards soak up the leftover cells, whatever the filter or search leaves.
+  const gridEl = $('#grid');
+  const colsOf = () => getComputedStyle(gridEl).gridTemplateColumns.split(' ').filter(Boolean).length || 4;
+  function pack(n, cols, feature, wides) {
+    const occ = [], spans = [];
+    const free = (r, c, w, h) => { if (c + w > cols) return false; for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) if (occ[y] && occ[y][x]) return false; return true; };
+    for (let i = 0; i < n; i++) {
+      let w = 1, h = 1;
+      if (i === 0 && feature) { w = Math.min(2, cols); h = 2; } else if (wides.has(i)) w = wides.get(i);
+      let r = 0, c = 0;
+      for (;; r++) { c = 0; while (c < cols && !free(r, c, w, h)) c++; if (c < cols) break; }
+      for (let y = r; y < r + h; y++) { occ[y] = occ[y] || []; for (let x = c; x < c + w; x++) occ[y][x] = 1; }
+      spans.push({ r, c, w, h });
+    }
+    const full = occ.every((row) => row && row.filter(Boolean).length === cols);
+    return full ? spans : null;
+  }
+  function bento(n, cols) {
+    const extraA = (cols - (n % cols)) % cols;
+    const canFeat = n > cols && cols >= 2;
+    const extraB = canFeat ? (cols - ((n + 3) % cols)) % cols : Infinity;
+    const feature = canFeat && extraB <= extraA;
+    const extra = feature ? extraB : extraA;
+    if (!extra) return pack(n, cols, feature, new Map());
+    // try spreading the leftover over the last cards first, then anywhere
+    const idx = [...Array(n).keys()].filter((i) => !(feature && i === 0)).reverse();
+    if (n - (feature ? 1 : 0) < extra) { const m = new Map([[idx[0], 1 + extra]]); return pack(n, cols, feature, m); }
+    const pick = (k, from, acc) => {
+      if (!k) { const m = new Map(acc.map((i) => [i, 2])); return pack(n, cols, feature, m); }
+      for (let j = from; j < idx.length; j++) { const r = pick(k - 1, j + 1, [...acc, idx[j]]); if (r) return r; }
+      return null;
+    };
+    return pick(extra, 0, []) || pack(n, cols, false, new Map([[n - 1, 1 + extraA]]));
+  }
+  function sizeGrid() {
+    const cols = colsOf(), gap = parseFloat(getComputedStyle(gridEl).columnGap) || 0;
+    const cw = (gridEl.clientWidth - gap * (cols - 1)) / cols;
+    gridEl.style.setProperty('--rowh', `${Math.round(cw * 1.25)}px`);
+    return cols;
+  }
+  let gridCols = 0, gridList = [];
+  function layoutGrid() {
+    const cols = sizeGrid();
+    const spans = bento(gridList.length, cols) || [];
+    $$('.card', gridEl).forEach((el, i) => {
+      const sp = spans[i];
+      el.classList.toggle('feature', !!sp && sp.h === 2);
+      el.classList.toggle('wide', !!sp && sp.h === 1 && sp.w > 1);
+      el.style.gridArea = sp ? `${sp.r + 1} / ${sp.c + 1} / span ${sp.h} / span ${sp.w}` : '';
+      const im = $('img', el), s = byId[el.dataset.id];
+      if (sp && (sp.h > 1 || sp.w > 1) && im.getAttribute('src') !== s.cut) im.src = s.cut;
+    });
+    gridCols = cols;
   }
   function renderGrid() {
     let list = SKINS.filter((s) => (state.filter === 'All' || s.rarity === state.filter) && (!state.q || `${s.name} ${s.series} ${s.rarity} ${s.type}`.toLowerCase().includes(state.q)));
     if (state.sort === 1) list = [...list].sort((a, b) => a.price - b.price);
     if (state.sort === 2) list = [...list].sort((a, b) => b.price - a.price);
-    $('#grid').innerHTML = list.map((s) => cardHTML(s, 'reveal')).join('');
+    gridList = list;
+    gridEl.innerHTML = list.map((s) => cardHTML(s, 'reveal')).join('');
     $('#empty').hidden = list.length > 0;
+    layoutGrid();
   }
+  new ResizeObserver(() => { if (colsOf() !== gridCols) layoutGrid(); else sizeGrid(); }).observe(gridEl);
   // tilt
   document.addEventListener('pointermove', (e) => {
     const c = e.target.closest && e.target.closest('.card');
     if (c && !state.calm) {
       const r = c.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      c.style.setProperty('--ry', `${x * 10}deg`); c.style.setProperty('--rx', `${-y * 10}deg`);
+      const k = c.classList.contains('feature') ? 5 : c.classList.contains('wide') ? 6 : 10;
+      c.style.setProperty('--ry', `${x * k}deg`); c.style.setProperty('--rx', `${-y * k}deg`);
+      c.style.setProperty('--mx', `${e.clientX - r.left}px`); c.style.setProperty('--my', `${e.clientY - r.top}px`);
+      c.style.setProperty('--fx', `${(x + 0.5) * 100}%`);
+      c.classList.add('tilting');
     }
     const g = e.target.closest && e.target.closest('.glass');
     if (g) { const r = g.getBoundingClientRect(); g.style.setProperty('--mx', `${e.clientX - r.left}px`); g.style.setProperty('--my', `${e.clientY - r.top}px`); }
   }, { passive: true });
-  document.addEventListener('pointerout', (e) => { const c = e.target.closest && e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) { c.style.setProperty('--ry', '0deg'); c.style.setProperty('--rx', '0deg'); } });
+  document.addEventListener('pointerout', (e) => { const c = e.target.closest && e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) { c.style.setProperty('--ry', '0deg'); c.style.setProperty('--rx', '0deg'); c.classList.remove('tilting'); } });
 
   // detail dialog
   const dlg = $('#detail');
@@ -640,7 +761,7 @@ import { Cutout, loadCutout } from './cutout.js';
       <div class="pcard" style="cursor:default"><span class="brand-tag">DEBIT</span><span class="num">•••• •••• •••• 2915</span><span class="exp">Expiry 01/2029</span></div></div><a class="btn-ghost" href="#checkout">Go to checkout</a>
       <ul class="activity">${state.owned.map((id) => byId[id]).map((s) => `<li>${esc(s.name)}<span>${fmtDate(s.release)}</span><b>${shards(s.price)}</b></li>`).join('')}</ul>`;
     if (tab === 'settings') {
-      const rows = [['sound', 'Sound effects', 'Whooshes, bonks and chimes when you play with the skins.'], ['idle', 'Idle emotes', 'Skins wave and toss slippers on their own when you are away.'], ['calm', 'Calm motion', 'Turns off camera drift, confetti and screen shake.'], ['alerts', 'Drop alerts', 'Show a reminder when a new skin is about to drop.']];
+      const rows = [['sound', 'Sound effects', 'Shimmers, whooshes and chimes when you play with the skins.'], ['idle', 'Idle emotes', 'Skins wave, dance and strike a pose on their own when you are away.'], ['calm', 'Calm motion', 'Turns off camera drift, confetti and screen shake.'], ['alerts', 'Drop alerts', 'Show a reminder when a new skin is about to drop.']];
       body.innerHTML = `<h3>Settings</h3><p class="sub">Saved in this browser.</p><div class="toggles">${rows.map(([k, l, d]) => `<div class="tog"><div><b>${l}</b><p>${d}</p></div><button class="switch" type="button" role="switch" data-k="${k}" aria-checked="${!!state[k]}" aria-label="${l}"></button></div>`).join('')}</div>`;
     }
     if (tab === 'logout') body.innerHTML = `<h3>Log out?</h3><p class="sub">Your cart and locker stay saved in this browser.</p><div class="d-actions"><button class="btn-ghost" type="button" data-stay>Stay</button><button class="btn" type="button" data-out>Log out</button></div>`;
@@ -677,16 +798,76 @@ import { Cutout, loadCutout } from './cutout.js';
   function syncSound() { const b = $('#soundBtn'); b.setAttribute('aria-pressed', state.sound); b.setAttribute('aria-label', state.sound ? 'Sound effects on' : 'Sound effects off'); b.innerHTML = `<svg><use href="#i-${state.sound ? 'sound' : 'mute'}"/></svg>`; }
   $('#soundBtn').addEventListener('click', () => { state.sound = !state.sound; store.set('sound', state.sound); syncSound(); sfx.pop(); if (tab === 'settings') renderProfile(); });
   syncSound();
+  // ------------------------------------------------------------ motion + interaction layer
+  function ui() {
+    const html = document.documentElement;
+    // headings rise word by word out of a mask
+    $$('.sec-head h2, .drop-copy h2, .final-in h2, .faq-side h2, .pay-cart h2').forEach((h) => {
+      if (h.dataset.split) return;
+      h.dataset.split = 1;
+      h.setAttribute('aria-label', h.textContent.trim());
+      let i = 0;
+      h.innerHTML = h.textContent.trim().split(/\s+/).map((w) => `<span class="wm" aria-hidden="true"><span style="--i:${i++}">${esc(w)}</span></span>`).join(' ');
+      h.classList.add('reveal-h');
+    });
+    // scroll reveals with a stagger between siblings
+    const rio = new IntersectionObserver((en) => {
+      for (const e of en) if (e.isIntersecting) { e.target.classList.add('in'); rio.unobserve(e.target); }
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.06 });
+    const watch = () => {
+      $$('.reveal:not([data-w]), .reveal-h:not([data-w])').forEach((el) => {
+        el.dataset.w = 1;
+        if (el.classList.contains('reveal')) {
+          const sib = [...el.parentElement.children].filter((c) => c.classList.contains('reveal'));
+          el.style.setProperty('--d', `${Math.min(sib.indexOf(el), 9) * 65}ms`);
+        }
+        if (CAPTURE) el.classList.add('in'); else rio.observe(el);
+      });
+    };
+    watch();
+    new MutationObserver(watch).observe($('main'), { childList: true, subtree: true });
+    // cursor light along the edges of every glass panel
+    $$('.glass').forEach((g) => g.classList.add('lit'));
+    // magnetic call to action buttons
+    $$('.cta-row .btn, .cta-row .btn-ghost, .final-in .btn, .nav .start, .twin .btn').forEach((b) => {
+      b.classList.add('magnet');
+      b.addEventListener('pointermove', (e) => {
+        if (state.calm) return;
+        const r = b.getBoundingClientRect();
+        b.style.translate = `${((e.clientX - r.left) / r.width - 0.5) * 10}px ${((e.clientY - r.top) / r.height - 0.5) * 8}px`;
+      });
+      b.addEventListener('pointerleave', () => { b.style.translate = ''; });
+    });
+    // reading progress under the nav
+    const bar = $('#progress');
+    const prog = () => { const m = document.documentElement.scrollHeight - innerHeight; bar.style.setProperty('--p', m > 0 ? Math.min(1, scrollY / m).toFixed(4) : 0); };
+    addEventListener('scroll', prog, { passive: true }); addEventListener('resize', prog); prog();
+    // marquee of every name in the case
+    const item = (s) => `<span><b>${esc(s.name)}</b>${esc(s.series)}<svg><use href="#i-shard"/></svg></span>`;
+    const run = SKINS.map(item).join('');
+    $('#mq').innerHTML = run + run;
+    // trailer: a poster cover with a big play button
+    const vid = $('#video'), cover = $('#playCover');
+    cover.addEventListener('click', () => { vid.controls = true; cover.classList.add('gone'); vid.play().catch(() => {}); });
+    vid.addEventListener('ended', () => { cover.classList.remove('gone'); vid.controls = false; vid.currentTime = 0; });
+    // the preloader never blocks the page for long
+    setTimeout(() => html.classList.add('loaded'), 6000);
+  }
   // reveal classes
   $$('.prof-card, .prof-body, .pay-cart, .pay-method, .drop-in, .video, .final-in, .faq details').forEach((el) => el.classList.add('reveal'));
+  ui();
 
   // ------------------------------------------------------------ boot
   renderGrid(); renderTrack(); renderPhones(); renderProfile(); saveCart();
   if (!raf) raf = requestAnimationFrame(loop);
   $('#avatar').src = AVATAR; $('#dropImg').src = byId.glacier.cut; $('#faqImg').src = byId.kitwire.cut;
   setTimeout(() => goTrack(Math.floor(TREND.length / 2) - 1), 80);
-  const heroReady = setSkin(0, { instant: true, quiet: true });
-  if (!CAPTURE) heroReady.then(() => setTimeout(() => emote('hello', true), 900));
+  const heroReady = setSkin(0, CAPTURE ? { instant: true, quiet: true } : { intro: true, quiet: true });
+  heroReady.then(() => {
+    document.documentElement.classList.add('loaded');
+    anchorUntil = now() + 2.2;
+    if (!CAPTURE) setTimeout(() => emote('hello', true), 1400);
+  });
 
   // hooks for the trailer capture script
   window.__site = {
@@ -695,7 +876,7 @@ import { Cutout, loadCutout } from './cutout.js';
       new Promise((r) => setTimeout(r, 4000))
     ])).then(() => new Promise((r) => setTimeout(r, 120))),
     setSkin: (i) => setSkin(i, { instant: true, quiet: true }),
-    play: (name, t, who) => { const ch = who === 'buddy' ? buddy : main; ch.play(name, t, name === 'slipper' ? { target: ch === main ? buddy : main } : {}); },
+    play: (name, t, who) => { (who === 'buddy' ? buddy : main).play(name, t); },
     pointer: (x, y) => { ptr.tx = ptr.x = x; ptr.ty = ptr.y = y; },
     freeze: (t) => { frozen = t; frame(t); },
     images: () => ({})

@@ -3,7 +3,7 @@
 //   sm/<id>.png   small cutout for cards and lists
 //   <id>.jpg      the original picture with its background (detail sheet)
 // hx/hy: where the face sits inside the cutout (0..1 from the left / bottom),
-// used for speech bubbles, dizzy stars and slipper aim.
+// used for speech bubbles and the emote effects.
 // bust: the picture is cut off at the waist or chest, so its lower edge is
 // tucked behind the phone sheet instead of standing on it.
 export const SKINS = [
@@ -19,15 +19,15 @@ export const SKINS = [
     bio: 'Radio on, cap low. A field operator with a headset, a fang charm and pouches for everything.' },
   { id: 'gilded', name: 'Gilded Hand', rarity: 'Legendary', series: 'Gold Standard', release: '2026-06-12', price: 2400, stars: 5, line: 'Pure gold.', accent: '#e8b64a', hx: 0.42, hy: 0.92, bust: false,
     bio: 'Sharp vest, sharper tattoos and two hands dipped in gold. Everything he touches turns to loot.' },
-  { id: 'glacier', name: 'Glacier Fang', rarity: 'Epic', series: 'Polar Code', release: '2026-12-18', price: 1800, stars: 5, line: 'Stay frosty.', accent: '#3fc0e8', hx: 0.36, hy: 0.76, bust: true, availability: 'Pre order',
+  { id: 'glacier', name: 'Glacier Fang', rarity: 'Epic', series: 'Polar Code', release: '2026-12-18', price: 1800, stars: 5, line: 'Stay frosty.', accent: '#3fc0e8', hx: 0.3, hy: 0.76, bust: true, availability: 'Pre order',
     bio: 'An ice blue mask, a dark hood and armour that looks carved from a frozen lake. Drops this month.' },
   { id: 'void', name: 'Void Reaper', rarity: 'Legendary', series: 'Night Signal', release: '2026-10-31', price: 2000, stars: 5, line: 'Boo.', accent: '#7b6cff', hx: 0.5, hy: 0.9, bust: true,
     bio: 'Purple plates veined with shadow and a hood with nothing inside. Leaves smoke wherever it walks.' },
   { id: 'carbon', name: 'Carbon Scout', rarity: 'Rare', series: 'Vanguard', release: '2025-07-04', price: 950, stars: 4, line: 'Scout ready.', accent: '#2f6bff', hx: 0.4, hy: 0.9, bust: true,
     bio: 'Night vision lenses, a carbon chest plate and racing stripes for the drop in.' },
-  { id: 'wraith', name: 'Sand Wraith', rarity: 'Epic', series: 'Dune Rider', release: '2026-04-02', price: 1400, stars: 5, line: 'Sand in my boots.', accent: '#e0b070', hx: 0.42, hy: 0.84, bust: true,
+  { id: 'wraith', name: 'Sand Wraith', rarity: 'Epic', series: 'Dune Rider', release: '2026-04-02', price: 1400, stars: 5, line: 'Sand in my boots.', accent: '#e0b070', hx: 0.42, hy: 0.87, bust: true,
     bio: 'A white desert hood, a silver mask and gold banded sleeves. Arrives with the storm.' },
-  { id: 'warden', name: 'Frost Warden', rarity: 'Rare', series: 'Polar Code', release: '2026-01-20', price: 900, stars: 4, line: 'Hold the line.', accent: '#5a8cff', hx: 0.46, hy: 0.82, bust: true,
+  { id: 'warden', name: 'Frost Warden', rarity: 'Rare', series: 'Polar Code', release: '2026-01-20', price: 900, stars: 4, line: 'Hold the line.', accent: '#5a8cff', hx: 0.43, hy: 0.82, bust: true,
     bio: 'A blue hood, a carved battle mask and a sleeveless vest. Quiet, cold and very patient.' },
   { id: 'ironveil', name: 'Iron Veil', rarity: 'Epic', series: 'Polar Code', release: '2026-02-27', price: 1300, stars: 5, line: 'No mercy.', accent: '#4f86e8', hx: 0.46, hy: 0.74, bust: true,
     bio: 'Slicked back hair, a steel jaw guard and a robe of quilted blue silk with a glowing crest.' },
