@@ -98,7 +98,7 @@ if (require.main === module) (async () => {
     await panel('#skins .wrap', 'grid.png');
     await panel('#trending .wrap', 'trending.png');
     // extra states for the trailer beats
-    await q.evaluate(() => { const i = document.querySelector('#q'); i.value = 'run'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+    await q.evaluate(() => { const i = document.querySelector('#q'); i.value = 'night'; i.dispatchEvent(new Event('input', { bubbles: true })); });
     await q.waitForTimeout(300);
     await panel('#skins .wrap', 'grid_search.png');
     await q.evaluate(() => { const i = document.querySelector('#q'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#chips .chip[data-r="Legendary"]').click(); });

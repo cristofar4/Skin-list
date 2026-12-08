@@ -1,5 +1,7 @@
 node_modules/
 film/frames/
-film/out/tmp/
 film/assets/
 *.log
+film/out/
+film/audio/mix.wav
+film/audio/master.wav
