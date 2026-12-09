@@ -1,0 +1,14 @@
+@font-face { font-family: 'SS4'; src: url(fonts/source-serif-4-latin-400-normal.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: 'SS4'; src: url(fonts/source-serif-4-latin-500-normal.woff2) format('woff2'); font-weight: 500; }
+@font-face { font-family: 'SS4'; src: url(fonts/source-serif-4-latin-600-normal.woff2) format('woff2'); font-weight: 600; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+#frame { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: #fff; font-family: Inter, system-ui, sans-serif; }
+.layer { position: absolute; inset: 0; overflow: hidden; }
+.persp { position: absolute; inset: 0; perspective: 2400px; perspective-origin: 960px 540px; overflow: hidden; }
+.cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; transform-style: preserve-3d; }
+.abs { position: absolute; }
+.caret { display: inline-block; width: 2.5px; height: 1.12em; background: currentColor; vertical-align: -0.18em; margin-left: 2px; border-radius: 2px; }
+.row { display: flex; align-items: center; }
+.mono { font-family: 'JetBrains Mono', monospace; }
+.shimmer { background: linear-gradient(90deg, #8e8e8e 0%, #8e8e8e 35%, #e9e9e9 50%, #8e8e8e 65%, #8e8e8e 100%); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
