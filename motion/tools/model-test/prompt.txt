@@ -1,0 +1,18 @@
+You are taking part in a small, fair comparison of AI models. Every model gets exactly this message. Answer the three tasks below in one reply. Do not use any tools: do not read or write files, do not run code, do not search. Work everything out yourself.
+
+TASK 1 (extraction)
+From the text below, list every calendar date it mentions, converted to the format YYYY-MM-DD, one per line, in the order they appear. When a date has no year, the year is 2026.
+Text: "The kickoff moved from March 3rd to the 10th of March. Invoices are due 04/15/2026 (US format). The team offsite is on 2026-05-21, and the launch is planned for Friday, 12 June. Q3 review: Sept. 30."
+
+TASK 2 (coding)
+Write a Python function parse_duration(text: str) -> int that returns a total number of seconds.
+The input is one or more parts. Each part is a number (whole or decimal) followed immediately by a unit: d (days), h (hours), m (minutes) or s (seconds). Parts may be separated by spaces or by nothing. Units are case insensitive. Each unit may appear at most once, and units must appear in the order d, h, m, s. Leading and trailing spaces are allowed. Round the result to the nearest whole second.
+Raise ValueError for anything else, including: empty or blank input, a number with no unit, an unknown unit, a repeated unit, units out of order, negative numbers, and anything that is not a string.
+Examples: "1h30m" -> 5400, "2d 4h" -> 187200, "1.5h" -> 5400, "90s" -> 90.
+Give the code in one Python code block.
+
+TASK 3 (reasoning)
+How many whole numbers from 1 to 9,999 have digits that add up to 21 and are also divisible by 3?
+Show brief working, then end with a line of the form: Answer: N
+
+Format your reply with the headings TASK 1, TASK 2 and TASK 3.
