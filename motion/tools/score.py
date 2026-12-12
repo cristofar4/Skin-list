@@ -3,7 +3,9 @@
 Every sound effect is placed from the cue list the page exports (cues.json),
 so the audio lands on the exact frame of each click, key, whip and flash.
 
-usage: python score.py <gpt|claude> <cues.json> <out.wav>
+usage: python score.py <gpt|claude> <cues.json> <out.wav> [vo_dir]
+With vo_dir, the narration (one WAV per vo cue key, from tools/vo.py) is mixed in
+and the music and effects duck under it.
 """
 import json
 import sys
@@ -13,6 +15,7 @@ import scipy.io.wavfile as wf
 from scipy.signal import butter, fftconvolve, sosfilt
 
 FILM, CUES, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+VODIR = sys.argv[4] if len(sys.argv) > 4 else None
 meta = json.load(open(CUES))
 SR = 48000
 DUR = meta['dur']
@@ -261,17 +264,21 @@ else:
     END = 39.6
 BAR = 4 * BEAT
 
-# an inserted segment (the model comparison) pushes everything after it later
-CALM = []
-cmp = next((c for c in meta['cues'] if c['k'] == 'cmp'), None)
-if cmp:
-    INS, SEGL = cmp['t'], cmp['d']
-    GROOVE = [(a + SEGL if a >= INS - 1e-6 else a, b + SEGL if b > INS + 1e-6 else b, kw) for a, b, kw in GROOVE]
-    END = END + SEGL if END > INS else END
-    # a breath for the question, a filtered build under the picker, the full groove for the race
-    CALM = [(INS, INS + 2.4)]
-    GROOVE += [(INS + 2.4, INS + 4.2, dict(energy=0.85, bus='dark')),
-               (INS + 4.2, INS + SEGL, dict(energy=1.12, clap_on=True, open_hat=True))]
+# the film after the app story: a montage, the model tour and an end card, each marked by a cue
+CALM, OUTRO = [], None
+cue_of = lambda k: next((c for c in meta['cues'] if c['k'] == k), None)
+fe, cm, ec, en = cue_of('feats'), cue_of('cmp'), cue_of('endcard'), cue_of('end')
+if fe and cm:
+    TF, TC = fe['t'], cm['t']
+    TE = ec['t'] if ec else TC + cm['d']
+    GROOVE = [(a, min(b, TF), kw) for a, b, kw in GROOVE if a < TF - 1e-6]
+    mid = TF + 2.4 + (TC - TF - 2.4) / 2
+    # a breath under each title, then the groove; the tour builds through a filtered bar
+    CALM = [(TF, TF + 2.4), (TC, TC + 2.4)]
+    GROOVE += [(TF + 2.4, mid, dict(energy=0.95)), (mid, TC, dict(energy=1.08, clap_on=True, open_hat=True)),
+               (TC + 2.4, TC + 4.2, dict(energy=0.85, bus='dark')), (TC + 4.2, TE, dict(energy=1.1, clap_on=True, open_hat=True))]
+    OUTRO = (TE, en['t'] if en else TE + 3.0)
+    END = OUTRO[1] - 0.45      # the final chord lands on the send in the end card
 
 
 def chord_at(t):
@@ -353,6 +360,10 @@ for a, b in CALM:
     for t, k in grid(a + 0.15, b - 0.2, 1):
         add(music, kick(0.6, 80, 38), t, 0.3)
         kicks.append(t)
+if OUTRO:
+    a, b = OUTRO
+    chords_section(a, b, 0.26, 1500)
+    add(music, reverse_swell(1.2), b - 1.2, 0.45, rev=0.3)
 # ending chord
 _, tri = CH[0]
 fin = END + 0.45
@@ -500,6 +511,48 @@ mix = hp(mix, 28)
 peak = np.abs(mix).max()
 mix = mix / peak * 0.89
 
+# ---------------------------------------------------------------- narration
+if VODIR:
+    import os
+    import soundfile as sf
+    from scipy.signal import resample_poly
+    vo = np.zeros(N)
+    active = np.zeros(N)
+    for c in meta['cues']:
+        if c['k'] != 'vo':
+            continue
+        x, sr = sf.read(os.path.join(VODIR, c['key'] + '.wav'), dtype='float64')
+        if x.ndim > 1:
+            x = x.mean(1)
+        if sr != SR:
+            x = resample_poly(x, SR, sr)
+        i0 = int(round(c['t'] * SR))
+        j = min(N, i0 + len(x))
+        vo[i0:j] += x[:j - i0]
+        active[max(0, i0 - int(0.12 * SR)):min(N, j + int(0.2 * SR))] = 1
+    # a little shaping: no rumble, a touch of presence, a small room
+    vo = hp(vo, 85)
+    vo = vo + bp(vo, 2500, 6000) * 0.18
+    room = fftconvolve(vo, make_ir(0.9)[:, 0])[:N] * 0.06
+    voice = np.stack([vo + room, vo + room], 1)
+    # duck: music about 8 dB, effects about 3 dB, smooth attack and release
+    duck = np.empty(N)
+    up, down = np.exp(-1 / (0.06 * SR)), np.exp(-1 / (0.35 * SR))
+    cur = 0.0
+    for i in range(N):
+        a = active[i]
+        cur = a + (cur - a) * (up if a > cur else down)
+        duck[i] = cur
+    mus_g = 1 - 0.6 * duck
+    sfx_g = 1 - 0.3 * duck
+    mix = (mus * 0.8 * mus_g[:, None] + sfx * 0.85 * sfx_g[:, None] + wet * 0.15) / peak * 0.89
+    bed = hp(mix, 28)
+    on = active > 0.5
+    db = lambda x: 20 * np.log10(np.sqrt((x[on] ** 2).mean()) + 1e-9)
+    print('narration sits', round(db(voice * 0.95) - db(bed), 1), 'dB over the bed')
+    mix = bed + voice * 0.95
+    mix *= np.clip(1 - (ft - (DUR - 1.3)) / 1.25, 0, 1)[:, None]
+
 
 def limiter(x, ceil=0.87, rel=0.09, look=0.003):
     from scipy.ndimage import maximum_filter1d
@@ -522,6 +575,6 @@ def limiter(x, ceil=0.87, rel=0.09, look=0.003):
 
 # bring it up to a social video level, a limiter catches the peaks
 rms = np.sqrt((mix ** 2).mean())
-mix = limiter(mix * (0.2 / rms))
+mix = limiter(mix * (0.16 / rms))
 wf.write(OUT, SR, mix.astype(np.float32))
 print('wrote', OUT, 'peak was', round(float(peak), 3), 'dur', DUR)

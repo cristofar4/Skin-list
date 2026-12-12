@@ -21,7 +21,8 @@
   .tl { font:500 21px/34px 'JetBrains Mono'; white-space:pre; color:#e8e6dc; }
 </style></head>
 <body><div id="frame"></div>
-<script src="engine.js"></script><script src="icons.js"></script><script src="compare.js"></script>
+<script src="engine.js"></script><script src="icons.js"></script><script src="logos.js"></script><script src="opener.js"></script>
+<script src="feats.js"></script><script src="compare.js"></script><script src="endcard.js"></script><script src="cine.js"></script>
 <script>
 const { W, H, clamp, lerp, seg, E, spring, kick, kf, hash, noise1, mix, rgba, $, el, S, show, attr, html, esc, camT, drift, camVel, MotionBlur, Words, Cursor, typeTimes, count, typed, stream, Confetti, rel, kcam, smooth, proj, tw } = M;
 const O = '#d97757', OD = '#c6613f', INK = '#141413', CREAM = '#faf9f5';
@@ -32,27 +33,13 @@ const cue = (t, k, o = {}) => CUES.push({ t: +t.toFixed(4), k, ...o });
 const mb = MotionBlur(F);
 const SERIF = "'SS4', Georgia, serif";
 
-/* ===================================================== the spark */
-function SPARK(id) {
-  let s = `<svg viewBox="0 0 200 200" width="100%" height="100%" style="overflow:visible">`;
-  for (let i = 0; i < 12; i++) {
-    const a = i * 30 + (hash(i + 3) - 0.5) * 9;
-    const L = 64 + hash(i * 7 + 1) * 26, wb = 15 + hash(i * 5) * 5, wt = 7 + hash(i * 11) * 3;
-    s += `<path class="ray" data-i="${i}" d="M ${-wb / 2} 0 L ${-wt / 2} ${-L} A ${wt / 2} ${wt / 2} 0 0 1 ${wt / 2} ${-L} L ${wb / 2} 0 Z" fill="currentColor" transform="translate(100 100) rotate(${a.toFixed(1)})"/>`;
-  }
-  return s + `<circle cx="100" cy="100" r="13" fill="currentColor" class="core"/></svg>`;
-}
+/* ===================================================== the real Claude mark */
+function SPARK() { return LOGO('claude'); }
+// the mark scales in with a little overshoot and turns
 function sparkRender(svgRoot, t, t0, dur = 0.9, rot = 0) {
-  svgRoot.querySelectorAll('.ray').forEach((r) => {
-    const i = +r.dataset.i;
-    const p = E.outBack(seg(t, t0 + i * (dur / 14), t0 + i * (dur / 14) + 0.32));
-    const base = r.__base || (r.__base = r.getAttribute('transform'));
-    attr(r, 'transform', `${base} scale(${Math.max(0.001, 0.15 + 0.85 * p).toFixed(3)} ${Math.max(0.001, p).toFixed(3)})`);
-    attr(r, 'opacity', clamp(p * 3).toFixed(2));
-  });
-  const c = svgRoot.querySelector('.core');
-  attr(c, 'r', (13 * E.outBack(seg(t, t0 - 0.05, t0 + 0.25))).toFixed(2));
-  svgRoot.style.transform = `rotate(${rot.toFixed(2)}deg)`;
+  const p = dur < 0.01 ? (t >= t0 ? 1 : 0) : E.outBack(seg(t, t0, t0 + dur));
+  S(svgRoot, 'transform', `rotate(${(rot - (1 - Math.min(1, p)) * 50).toFixed(2)}deg) scale(${Math.max(0.001, p).toFixed(4)})`);
+  S(svgRoot, 'opacity', clamp(p * 3).toFixed(3));
 }
 const beatEnv = (t, t0 = 7.2) => { const b = (t - t0) / BEAT; return b < 0 ? 0 : Math.exp(-(b - Math.floor(b)) * BEAT * 7); };
 
@@ -71,21 +58,6 @@ function chrome(world) {
   me.style.cssText += ';left:22px;top:1014px';
   return { sb, its, hs };
 }
-
-/* ===================================================== A. words */
-const LA = el('div', 'layer', F); LA.style.background = CREAM;
-const LAw = el('div', 'abs', LA); LAw.style.cssText = 'left:0;top:0;width:1920px;height:1080px;transform-origin:960px 540px';
-const WOPT = { glow: O, ink: INK, font: SERIF, weight: 500, size: 150 };
-const WA = Words(LAw, [{ w: 'got', t: 0.3, out: 1.8 }, { w: 'an', t: 0.6, out: 2.1 }, { w: 'idea', t: 0.9, out: 3.3 }, { w: 'worth', t: 1.5, out: 3.3 }, { w: 'building?', t: 1.8, out: 3.3, inkAt: 2.75 }], WOPT);
-const WB = Words(LAw, [{ w: 'meet', t: 3.6, out: 4.75, inkAt: 4.2 }], WOPT);
-[...WA.words, ...WB.words].forEach((w) => cue(w.t, 'word'));
-
-/* ===================================================== B. spark + flood */
-const LB = el('div', 'layer', F);
-const ball = el('div', 'abs', LB); ball.style.cssText = `left:660px;top:240px;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle, ${O} 0%, ${O} 36%, ${rgba(O, 0.55)} 50%, ${rgba(O, 0)} 70%)`;
-const spk = el('div', 'abs', LB, SPARK()); spk.style.cssText = `left:800px;top:380px;width:320px;height:320px;color:${O}`;
-const spkSvg = spk.querySelector('svg');
-cue(4.95, 'draw'); cue(5.75, 'sparkle'); cue(6.15, 'riser', { d: 1.05 }); cue(7.2, 'impact');
 
 /* ===================================================== C/D. home */
 const PH = el('div', 'persp', F), CH = el('div', 'cam', PH);
@@ -118,7 +90,7 @@ const CURH = Cursor(CH, [
   { t: 11.9, x: 980, y: 660, arc: 0.05 }, { t: 13.6, x: 980, y: 660 }, { t: 14.22, x: SEND[0] + 2, y: SEND[1] + 4, hand: true, arc: 0.14 }, { t: 15, x: SEND[0] + 2, y: SEND[1] + 4, hand: true }], [10.8, 14.4], { ring: O, from: 10.1, to: 14.66 });
 cue(10.2, 'move'); cue(10.8, 'click'); cue(14.4, 'click'); cue(14.42, 'send');
 const camH = smooth(kcam([
-  [7.2, { cx: 1104, cy: 500, z: 2.6, rx: -22, ry: 14, rz: 6 }], [9.5, { cx: 1050, cy: 520, z: 1.22, rx: 0, ry: 0, rz: 0 }, E.outExpo],
+  [6.0, { cx: 960, cy: 540, z: 1, rx: 0, ry: 0, rz: 0 }], [7.25, { cx: 960, cy: 540, z: 1 }], [9.5, { cx: 1050, cy: 520, z: 1.22, rx: 0, ry: 0, rz: 0 }, E.inOut],
   [10.2, { cx: 1030, cy: 515, z: 1.28, ry: -2 }, E.inOut], [10.76, { cx: 900, cy: 510, z: 1.9, ry: -4, rz: -0.6 }, E.inOut5], [11.05, { cx: 895, cy: 510, z: 1.92 }, E.lin],
   [13.4, { cx: 1100, cy: 512, z: 1.92, ry: 3, rz: 0.4 }, E.lin], [14.25, { cx: 1340, cy: 540, z: 1.8, ry: 5, rz: 0 }, E.inOut5],
   [14.42, { cx: 1342, cy: 540, z: 1.84 }], [14.66, { cx: 1280, cy: 1500, z: 1.4, rx: -10 }, E.inExpo]]), 0.06);
@@ -254,23 +226,6 @@ function camTerm(t) { const c = camT2(t); const d = drift(t, 0.8, 21); c.sx = d.
 const flash = el('div', 'abs', F); flash.style.cssText = `inset:0;background:${CREAM};opacity:0;z-index:20;pointer-events:none`;
 cue(32.4, 'impact');
 
-/* ===================================================== H. outro */
-const LO = el('div', 'layer', F); LO.style.background = CREAM;
-const LOw = el('div', 'abs', LO); LOw.style.cssText = 'left:0;top:0;width:1920px;height:1080px;transform-origin:960px 540px';
-const WO = [
-  Words(LOw, [{ w: 'Claude', t: 32.4, out: 33.85, inkAt: 33.2, size: 190 }], { ...WOPT, size: 190 }),
-  Words(LOw, [{ w: 'Think', t: 34.2, out: 35.65 }, { w: 'deeper.', t: 34.5, out: 35.65, inkAt: 35.2 }], WOPT),
-  Words(LOw, [{ w: 'Build', t: 36.0, out: 37.45 }, { w: 'faster.', t: 36.3, out: 37.45, inkAt: 37.0 }], WOPT),
-  Words(LOw, [{ w: 'Ship', t: 37.8, out: 39.25 }, { w: 'it.', t: 38.1, out: 39.25, inkAt: 38.8 }], WOPT),
-];
-WO.forEach((w) => w.words.forEach((q) => cue(q.t, 'word')));
-const lock = el('div', 'abs row', LO); lock.style.cssText = 'left:0;width:1920px;top:465px;height:150px;justify-content:center;gap:30px';
-const lsp = el('div', '', lock, SPARK()); lsp.style.cssText = `width:150px;height:150px;color:${O}`;
-const lspSvg = lsp.querySelector('svg');
-const ltxt = el('div', '', lock); ltxt.style.cssText = `font:500 150px ${SERIF};letter-spacing:-.03em;color:${INK};white-space:nowrap`;
-const lch = 'Claude'.split('').map((ch) => { const s = el('span', '', ltxt, ch); s.style.display = 'inline-block'; return s; });
-cue(39.6, 'draw'); cue(40.0, 'final');
-
 /* ===================================================== layout */
 let laidOut = false;
 const POS = {};
@@ -314,39 +269,15 @@ function render(t) {
   if (!laidOut) layoutAll();
   let vel = [0, 0];
 
-  if (show(LA, t < 4.95)) {
-    let punch = 0;
-    [...WA.words, ...WB.words].forEach((w) => (punch += 0.025 * kick(t - w.t, 2.6, 0.45)));
-    S(LAw, 'transform', `scale(${(1 + 0.08 * (t / 4.8) + punch).toFixed(4)}) rotate(${(noise1(t * 0.3, 5) * 1.2).toFixed(3)}deg)`);
-    WA.render(t); WB.render(t);
-  }
-
-  if (show(LB, t >= 4.75 && t < 8.2)) {
-    S(LB, 'background', CREAM);
-    const rot = 140 * (1 - E.outExpo(seg(t, 4.95, 6.2))) + 12 * seg(t, 5.5, 7.2);
-    sparkRender(spkSvg, t, 4.95, 0.85, -rot);
-    const fl = seg(t, 6.6, 7.0);
-    S(spk, 'color', mix(O, '#ffffff', fl));
-    const gl = 10 + 40 * E.in(seg(t, 5.6, 6.6));
-    const sc = 1 + 0.14 * E.inOut(seg(t, 5.8, 7.2)) + 0.06 * kick(t - 5.75, 3, 0.4);
-    S(spk, 'filter', `drop-shadow(0 0 ${gl.toFixed(1)}px ${rgba(O, 0.9 * (1 - fl))}) drop-shadow(0 0 ${(gl * 2.2).toFixed(1)}px ${rgba(O, 0.5 * (1 - fl))})`);
-    S(spk, 'transform', `scale(${sc.toFixed(4)})`);
-    S(spk, 'opacity', (1 - seg(t, 7.15, 7.32)).toFixed(3));
-    S(ball, 'transform', `scale(${(0.02 + 11 * E.in(seg(t, 6.15, 7.2))).toFixed(4)})`);
-    show(ball, t > 6.15);
-  }
-
-  if (show(PH, t >= 7.15 && t < 14.67)) {
+  if (show(PH, t >= 5.9 && t < 14.67)) {
     const c = camHome(t);
     S(CH, 'transform', camT(c));
     vel = camVel(camHome, t);
-    const R = 2600 * E.inOut(seg(t, 7.2, 8.15));
-    S(PH, 'webkitMaskImage', t < 8.15 ? `radial-gradient(circle at 960px 540px, #000 ${Math.max(0, R - 90).toFixed(0)}px, transparent ${(R + 60).toFixed(0)}px)` : 'none');
-    chH.its.forEach((d, i) => { const p = E.outExpo(seg(t, 7.3 + i * 0.06, 8.1 + i * 0.06)); S(d, 'opacity', p.toFixed(3)); S(d, 'transform', `translateX(${((1 - p) * -24).toFixed(1)}px)`); });
-    chH.hs.forEach((d, i) => { const p = E.outExpo(seg(t, 7.4 + i * 0.045, 8.2 + i * 0.045)); S(d, 'opacity', p.toFixed(3)); S(d, 'transform', `translateX(${((1 - p) * -24).toFixed(1)}px)`); });
-    sparkRender(gsp.querySelector('svg'), t, 7.3, 0.6, -20 * (1 - E.outExpo(seg(t, 7.3, 8.3))) + 6 * Math.sin(t * 0.8));
-    gWords.forEach((s, i) => { const p = E.outExpo(seg(t, 7.4 + i * 0.09, 8.1 + i * 0.09)); S(s, 'opacity', p.toFixed(3)); S(s, 'filter', p < 0.99 ? `blur(${((1 - p) * 12).toFixed(1)}px)` : 'none'); S(s, 'transform', `translateY(${((1 - p) * 18).toFixed(1)}px)`); });
-    const ip = spring(t - 7.22, 1.8, 0.5);
+    chH.its.forEach((d, i) => { const p = E.outExpo(seg(t, 6.3 + i * 0.06, 7.1 + i * 0.06)); S(d, 'opacity', p.toFixed(3)); S(d, 'transform', `translateX(${((1 - p) * -24).toFixed(1)}px)`); });
+    chH.hs.forEach((d, i) => { const p = E.outExpo(seg(t, 6.4 + i * 0.045, 7.2 + i * 0.045)); S(d, 'opacity', p.toFixed(3)); S(d, 'transform', `translateX(${((1 - p) * -24).toFixed(1)}px)`); });
+    sparkRender(gsp.querySelector('svg'), t, 7.2, 0, 6 * Math.sin(t * 0.8));
+    gWords.forEach((s, i) => { const p = E.outExpo(seg(t, 6.4 + i * 0.09, 7.1 + i * 0.09)); S(s, 'opacity', p.toFixed(3)); S(s, 'filter', p < 0.99 ? `blur(${((1 - p) * 12).toFixed(1)}px)` : 'none'); S(s, 'transform', `translateY(${((1 - p) * 18).toFixed(1)}px)`); });
+    const ip = spring(t - 6.25, 1.8, 0.5);
     const lastKey = T1[count(t, T1) - 1];
     const bump = lastKey != null ? 0.004 * Math.exp(-(t - lastKey) * 30) : 0;
     S(ibox, 'transform', `scale(${((0.86 + 0.14 * ip) * (1 + bump)).toFixed(5)})`); S(ibox, 'opacity', clamp(ip * 2).toFixed(3));
@@ -355,7 +286,7 @@ function render(t) {
     S(ibox, 'boxShadow', `0 6px 28px rgba(60,40,20,.06), 0 0 0 ${(4 * focus).toFixed(1)}px ${rgba(O, 0.16 * focus)}`);
     S(iglow, 'opacity', (0.9 * focus * (0.8 + 0.2 * Math.sin(t * 4))).toFixed(3));
     S(iglow, 'transform', `scale(${(0.86 + 0.14 * ip).toFixed(4)})`);
-    chips.forEach((c2, i) => { const p = spring(t - 7.75 - i * 0.07, 2.4, 0.42); S(c2, 'opacity', clamp(p * 1.5).toFixed(3)); S(c2, 'transform', `translateY(${((1 - p) * 26).toFixed(1)}px) scale(${(0.9 + 0.1 * p).toFixed(3)})`); });
+    chips.forEach((c2, i) => { const p = spring(t - 6.75 - i * 0.07, 2.4, 0.42); S(c2, 'opacity', clamp(p * 1.5).toFixed(3)); S(c2, 'transform', `translateY(${((1 - p) * 26).toFixed(1)}px) scale(${(0.9 + 0.1 * p).toFixed(3)})`); });
     S(iph, 'opacity', (1 - E.out(seg(t, 10.98, 11.06))).toFixed(3));
     const n = typed(itxt, P1, T1, t, { caretFrom: 10.82, caretTo: 14.4 });
     S(isend, 'background', n > 0 ? O : '#e9b8a4');
@@ -477,73 +408,133 @@ function render(t) {
   }
   S(flash, 'opacity', (t < 32.2 ? 0 : t < 32.4 ? E.in(seg(t, 32.2, 32.4)) : 1 - E.out(seg(t, 32.4, 32.9))).toFixed(3));
 
-  if (show(LO, t >= 32.35)) {
-    let punch = 0;
-    WO.forEach((w) => w.words.forEach((q) => (punch += 0.03 * kick(t - q.t, 2.6, 0.45))));
-    S(LOw, 'transform', `scale(${(1 + 0.05 * seg(t, 32.4, 39.5) + punch).toFixed(4)}) rotate(${(noise1(t * 0.3, 15) * 1.0).toFixed(3)}deg)`);
-    WO.forEach((w) => w.render(t));
-    if (show(lock, t >= 39.55)) {
-      sparkRender(lspSvg, t, 39.6, 0.7, -120 * (1 - E.outExpo(seg(t, 39.6, 40.6))));
-      lch.forEach((s, i) => {
-        const p = E.outExpo(seg(t, 39.8 + i * 0.06, 40.35 + i * 0.06));
-        S(s, 'opacity', p.toFixed(3)); S(s, 'filter', p < 0.99 ? `blur(${((1 - p) * 16).toFixed(1)}px)` : 'none');
-        S(s, 'transform', `translateY(${((1 - p) * 30).toFixed(1)}px)`);
-      });
-      const g = 1 - E.inOut(seg(t, 40.2, 40.8));
-      S(ltxt, 'color', mix(O, INK, 1 - g));
-      S(ltxt, 'textShadow', g > 0.01 ? `0 0 12px ${rgba(O, 0.8 * g)}, 0 0 40px ${rgba(O, 0.6 * g)}, 0 0 90px ${rgba(O, 0.4 * g)}` : 'none');
-      S(lsp, 'filter', `drop-shadow(0 0 ${(6 + 14 * g).toFixed(1)}px ${rgba(O, 0.35 + 0.5 * g)})`);
-      S(lock, 'transform', `scale(${(1 + 0.05 * seg(t, 39.6, 41.7) + 0.03 * kick(t - 40.0, 2.4, 0.4)).toFixed(4)})`);
-      S(lock, 'opacity', (1 - E.inOut(seg(t, 41.05, 41.65))).toFixed(3));
-    }
-  }
   mb(vel[0], vel[1]);
 }
 
-/* ===================================================== I. which model is the strongest (inserted at 32.4) */
+/* ===================================================== v3: opener, montage, model tour, end card, film look, narration */
 const INS = 32.4;
+for (let i = CUES.length - 1; i >= 0; i--) if (CUES[i].t <= 7.2 + 1e-6 || CUES[i].t >= INS - 1e-6) CUES.splice(i, 1);
+
+// where the greeting mark sits in the home screen, so the opener's logo can land on it
+let GSP = [960, 368, 54];
+function measureGsp() {
+  const d = PH.style.display, tr = CH.style.transform;
+  PH.style.display = ''; CH.style.transform = 'none';
+  const r = M.rel(gsp, CH); GSP = [r.cx, r.cy, r.w];
+  PH.style.display = d; CH.style.transform = tr;
+}
+
+const OPN = Opener(F, {
+  bg: CREAM, bg2: '#ffffff', ink: INK, accent: O,
+  lines: [['Every', 'big', 'idea'], ['starts', 'with', 'a', 'conversation.']], lineY: [372, 528], accentWord: [1, 3],
+  headFont: `500 136px ${SERIF}`, headTrack: '-.03em',
+  logo: LOGO('claude', { outline: 0.3 }), logoColor: O, logoSize: 250,
+  wordmark: 'Claude', wordFont: `500 160px ${SERIF}`, wordTrack: '-.03em', wordColor: INK,
+  spin: -90,
+  target: (t) => { const c = camHome(t); const p = proj(c, GSP[0], GSP[1]); return [p[0], p[1], GSP[2] * c.z]; },
+});
+
+const FT = Feats(F, {
+  bg: '#12110e', accent: O, accent2: '#e0a96d', flare: '#ffcfb3', ink: CREAM, mute: '#aaa495', flash: CREAM,
+  kicker: 'BEYOND THE CHAT', title: 'A few things you might not know.',
+  titleCardFont: `500 110px ${SERIF}`,
+  shotTitleFont: `500 78px/84px ${SERIF}`,
+  ui: { bg: '#faf9f5', ink: INK, line: '#e8e6dc', user: '#f0eee6', mark: SPARK(), markInk: O, name: 'Claude', btn: O, btnInk: '#ffffff', cite: '#a3441f' },
+  seg: 17.6,
+  shots: [
+    { kind: 'browser', from: 2.4, to: 6.4, kicker: 'IN YOUR BROWSER', title: 'It can click<br>for you.', titleH: 186, sub: 'It works through websites and forms, and asks before anything important.',
+      addr: 'Harbor Table, reservations', status: 'Claude is working', site: 'HARBOR TABLE', page: 'Book a table', siteInk: '#2b3a2f',
+      fields: [['Party size', '4 people'], ['Date', 'Sat, Dec 20'], ['Time', '7:30 pm']], cta: 'Find a table', t0: 0.5, step: 0.55,
+      stepsTitle: 'CLAUDE’S STEPS', steps: ['Opened the booking page', 'Filled in the details', 'Found a table at 7:30', 'Waiting for your OK'],
+      confirm: 'Table for 4 at 7:30. Reserve it?', yes: 'Reserve', no: 'Not now' },
+    { kind: 'docs', from: 6.4, to: 11.0, kicker: 'LONG DOCUMENTS', title: 'Hundreds of<br>pages at once.', titleH: 186, sub: 'Drop in a whole contract or report, then ask about any detail.',
+      file: 'Services_Agreement.pdf', pages: 412, hitPage: 287, foundAt: 2.3,
+      line: '14.2  Either party may end this agreement with ninety (90) days of written notice.',
+      q: 'What’s the notice period to cancel?',
+      a: 'Section 14.2, on page 287: either side can end the agreement with 90 days of written notice.' },
+    { kind: 'sheet', from: 11.0, to: 14.3, kicker: 'FILES', title: 'Real files,<br>real formulas.', titleH: 186, sub: 'Ask for a budget and get an Excel file that actually works.',
+      file: 'Budget 2027.xlsx', badge: 'Made by Claude', f1: '=B2-C2', f2: '=SUM(D2:D13)',
+      months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      income: [42300, 45100, 43800, 47900, 51200, 54600, 53300, 57800, 60100, 58400, 62700, 68900],
+      costs: [31200, 32800, 32100, 34600, 35900, 37300, 36800, 38900, 40200, 39700, 41800, 44100] },
+    { kind: 'photo', from: 14.3, to: 17.6, kicker: 'VISION', title: 'Show it<br>a photo.', titleH: 186, sub: 'It picks up the details, even well known places.',
+      img: 'img/g7.jpg', imgPos: '50% 50%', box: [60, 250, 480, 300], tag: 'Lago di Braies, Italy', q: 'Where was this taken?', wps: 13,
+      a: 'This looks like Lago di Braies in the Dolomites, northern Italy, known for its emerald water and wooden rowboats.' },
+  ],
+});
+
 const CMP = Compare(F, {
   bg: '#141413', accent: O, hi: '#ffb994', ink: CREAM, mute: '#a8a294',
   glass: '#211f1b', glass2: '#2f2d28', side: '#100f0d', side2: '#1c1b18',
   ignite: `linear-gradient(180deg, #f6bb9c 0%, #e88b66 34%, ${O} 62%, ${OD} 100%)`, ignInk: '#fffaf4',
-  badge: `linear-gradient(90deg, ${CREAM}, #ffe7d9)`, badgeInk: '#a3441f',
   flash: CREAM, family: 'CLAUDE', mark: SPARK(),
-  nameFont: `500 62px ${SERIF}`,
-  capFont: `500 44px ${SERIF}`,
-  wordFont: SERIF, wordWeight: 500, wordSize: 116,
-  question: [{ w: 'Which', t: 0.2, out: 1.66 }, { w: 'one', t: 0.38, out: 1.68 }, { w: 'is', t: 0.56, out: 1.7 }, { w: 'the', t: 0.7, out: 1.72 }, { w: 'strongest?', t: 0.86, out: 1.74, inkAt: 1.3 }],
-  picker: { bg: '#262624', border: '#3d3c37', ink: '#f5f4ef', mute: '#a39e91', hover: '#34332f', title: 'Choose a model', checked: 1, prefix: 'Claude ' },
+  nameFont: `500 62px ${SERIF}`, cardNameFont: `500 124px ${SERIF}`,
+  bestFont: `400 38px/48px ${SERIF}`, capFont: `500 44px ${SERIF}`,
+  picker: { bg: '#262624', border: '#3d3c37', ink: '#f5f4ef', mute: '#a39e91', hover: '#34332f', title: 'Choose a model', checkedModel: 1, prefix: 'Claude ' },
   models: [
-    { name: 'Haiku', desc: 'Fastest, for quick answers', tag: 'Fastest. Instant answers, lowest cost.', power: 0.55, speed: 1, cost: 1, h: 360, chip: 'Fastest' },
-    { name: 'Sonnet', desc: 'Fast and smart for everyday work', tag: 'Speed and smarts for everyday work.', power: 0.74, speed: 0.8, cost: 2, h: 490, chip: 'Best balance' },
-    { name: 'Opus', desc: 'Deep reasoning for complex work', tag: 'Deep thinking for complex projects.', power: 0.87, speed: 0.6, cost: 3, h: 620, chip: 'Deep work' },
-    { name: 'Fable', desc: 'Most capable, for the hardest problems', tag: 'Most capable. For the hardest work.', power: 1, speed: 0.42, cost: 4, h: 760, chip: 'STRONGEST' },
+    { name: 'Haiku', desc: 'Fastest, for quick answers', tag: 'Fastest. Instant answers, lowest cost.', best: 'Quick answers, high volume, real time.',
+      price: '$0.10 in · $0.50 out', test: { marks: [1, 1, 1], score: '3 / 3' }, power: 0.55, cost: 1, h: 360, chip: 'Fastest' },
+    { name: 'Sonnet', desc: 'Fast and smart for everyday work', tag: 'Speed and smarts for everyday work.', best: 'Everyday work, coding and agents.',
+      price: '$2 in · $10 out', test: { marks: [1, 1, 1], score: '3 / 3' }, power: 0.74, cost: 2, h: 490, chip: 'Best balance' },
+    { name: 'Opus', desc: 'Deep reasoning for complex work', tag: 'Deep thinking for complex projects.', best: 'Complex projects and deep analysis.',
+      price: '$4 in · $20 out', test: { marks: [1, 1, 1], score: '3 / 3' }, power: 0.87, cost: 3, h: 620, chip: 'Deep thinker' },
+    { name: 'Fable', desc: 'Most capable, for the hardest problems', tag: 'Most capable. For the hardest work.', best: 'The hardest problems and the longest tasks.',
+      price: '$8 in · $40 out', test: { none: 'Not tested' }, power: 1, cost: 4, h: 760, chip: 'Most capable' },
   ],
+  note: 'Prices per million tokens, Anthropic API. Our test: the same 3 tasks, one run each, Dec 2026.',
   xs: [-630, -210, 210, 630], w: 290, d: 180,
-  pickAt: 1.8, hoverAt: 2.4, hoverStep: 0.36, raceAt: 4.55, durs: [0.55, 0.85, 1.2, 1.75],
-  cap1: 'Same prompt. Four minds.', cap2: 'The strongest: <b>Claude Fable</b>',
+  seg: 23.8, pickAt: 0.3, hoverAt: 0.85, hoverStep: 0.25, clickAt: 2.25, riseAt: 2.65,
+  tour: [[3.05, 6.2], [6.2, 9.65], [9.65, 12.5], [12.5, 16.0]], tourZ: 0.95,
+  caps: [[16.35, 'Our test: Haiku, Sonnet and Opus each scored <b>3 out of 3.</b>'], [21.2, 'So pick the one that <b>fits the job.</b>']],
 });
-const SEGL = CMP.SEG;
-CUES.forEach((c) => { if (c.t >= INS - 1e-6) c.t = +(c.t + SEGL).toFixed(4); });
-cue(INS, 'impact'); cue(INS, 'cmp', { d: SEGL });
-CMP.cues.forEach(([u, k, o]) => cue(INS + u, k, o));
+
+const END = Endcard(F, {
+  bg: CREAM, bg2: '#ffffff', ink: INK, accent: O, logo: LOGO('claude', { outline: 0.3 }), logoColor: O,
+  wordmark: 'Claude', wordFont: `500 128px ${SERIF}`, wordTrack: '-.03em', spin: -90,
+  prompt: 'Let’s build something', placeholder: 'How can I help you today?',
+  box: { bg: '#ffffff', border: '#dcd9d1', ink: INK, mute: '#8f8a7e', font: '400 26px Inter', radius: 24, sendBg: O, sendInk: '#ffffff', sendRadius: 12 },
+});
+
+const T_F = INS, T_C = T_F + FT.SEG, T_E = T_C + CMP.SEG;
+const CIN = Cine(F, {
+  grain: 0.07, vignette: 0.12, bars: [[-1, 6.9], [T_F - 0.15, T_C - 0.05], [T_E - 0.2, 999]],
+  credit: { at: T_E + 3.0, text: 'Independent fan film. Not affiliated with or endorsed by Anthropic. Claude and the Claude logo are trademarks of Anthropic.' },
+});
+
+OPN.cues.forEach(([t, k, o]) => cue(t, k, o));
+cue(T_F, 'impact'); cue(T_F, 'feats', { d: FT.SEG }); cue(T_C, 'cmp', { d: CMP.SEG }); cue(T_E, 'endcard', { d: END.DUR });
+FT.cues.forEach(([u, k, o]) => cue(T_F + u, k, o));
+CMP.cues.forEach(([u, k, o]) => cue(T_C + u, k, o));
+END.cues.forEach(([u, k, o]) => cue(T_E + u, k, o));
+// narration (keys match tools/vo.py)
+[[0.55, 'i1'], [4.85, 'i2'], [7.8, 'home'], [11.4, 'type'], [14.9, 'think'], [16.3, 'build'], [19.9, 'prev'], [22.2, 'checks'], [26.15, 'pub'], [28.5, 'term'],
+ [T_F + 0.45, 'f0'], [T_F + 2.6, 'f1'], [T_F + 6.6, 'f2'], [T_F + 11.2, 'f3'], [T_F + 14.5, 'f4'],
+ [T_C + 0.5, 'c0'], [T_C + 3.25, 'c1'], [T_C + 6.3, 'c2'], [T_C + 9.75, 'c3'], [T_C + 12.6, 'c4'], [T_C + 16.15, 't1'], [T_C + 21.3, 'c5'],
+ [T_E + 0.4, 'o1'], [T_E + 1.6, 'o2']]
+  .forEach(([t, k]) => cue(t, 'vo', { key: k }));
 CUES.sort((a, b) => a.t - b.t);
+
 const render0 = render;
-const onGrid = (x) => (Math.abs(x * 60 - Math.round(x * 60)) < 1e-6 ? Math.round(x * 60) / 60 : x);
 function renderAll(t) {
-  if (t < INS) { CMP.render(-1); render0(t); }
-  else if (t < INS + SEGL) { render0(INS); const v = CMP.render(t - INS); mb(v[0], v[1]); }
-  else { CMP.render(-1); render0(onGrid(t - SEGL)); }
+  if (t < T_F) { render0(t); OPN.render(t); } else OPN.render(1e9);
+  const fv = FT.render(t - T_F), cv = CMP.render(t - T_C);
+  END.render(t >= T_E ? t - T_E : -1);
+  if (t >= T_F && t < T_C) mb(fv[0], fv[1]);
+  else if (t >= T_C && t < T_E) mb(cv[0], cv[1]);
+  else if (t >= T_E) mb(0, 0);
+  CIN.render(t);
 }
 
 window.CUES = CUES;
-window.DUR = +(DUR + SEGL).toFixed(3);
+window.DUR = +(T_E + END.DUR).toFixed(3);
 window.render = renderAll;
 window.ready = (async () => {
   await document.fonts.ready;
   await Promise.all([...document.images].map((im) => im.decode().catch(() => {})));
+  await Promise.all(['img/g7.jpg'].map((src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); }));
   layoutAll();
-  render0(0);
+  measureGsp();
+  renderAll(0);
   return true;
 })();
 </script></body></html>

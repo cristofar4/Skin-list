@@ -27,7 +27,8 @@
   .tg { color:#7ee787 } .at { color:#79c0ff } .st { color:#a5d6ff } .dt { color:#ff7b72 } .pn { color:#8b949e }
 </style></head>
 <body><div id="frame"></div>
-<script src="engine.js"></script><script src="icons.js"></script><script src="compare.js"></script>
+<script src="engine.js"></script><script src="icons.js"></script><script src="logos.js"></script><script src="opener.js"></script>
+<script src="feats.js"></script><script src="compare.js"></script><script src="endcard.js"></script><script src="cine.js"></script>
 <script>
 const { W, H, clamp, lerp, seg, E, spring, kick, kf, hash, noise1, mix, rgba, $, el, S, show, attr, html, esc, camT, drift, camVel, MotionBlur, Words, Cursor, typeTimes, count, typed, stream, Confetti, rel, kcam, smooth, proj, tw } = M;
 const G = '#10a37f', INK = '#0d0d0d';
@@ -38,9 +39,7 @@ const cue = (t, k, o = {}) => CUES.push({ t: +t.toFixed(4), k, ...o });
 const mb = MotionBlur(F);
 
 /* ===================================================== shared bits */
-const MARK = (sw = 12) => `<svg viewBox="0 0 200 200" width="100%" height="100%" style="overflow:visible">
-  <path class="mk-b" d="M62 38 H138 A42 42 0 0 1 180 80 V108 A42 42 0 0 1 138 150 H98 L60 178 L66 150 H62 A42 42 0 0 1 20 108 V80 A42 42 0 0 1 62 38 Z" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>
-  <path class="mk-s" d="M100 62 C103.5 84 108 89.5 130 94 C108 98.5 103.5 104 100 126 C96.5 104 92 98.5 70 94 C92 89.5 96.5 84 100 62 Z" fill="currentColor" style="transform-origin:100px 94px"/></svg>`;
+const MARK = () => LOGO('openai');
 const POSTER = `<div class="poster"><img src="img/poster.jpg"><div class="pt1"></div><div class="pt2"></div>
   <div class="ptop">MIDNIGHT ECHO<small>LIVE IN CONCERT</small></div>
   <div class="pbot"><div class="neon">NEON</div><div class="nights">NIGHTS</div><div class="pline"></div>
@@ -51,7 +50,7 @@ function chrome(world, dark) {
   const c = dark ? { sb: '#171717', bd: '#2a2a2a', tx: '#ececec', mu: '#9b9b9b', hi: '#2a2a2a', bg: '#212121' } : { sb: '#f9f9f9', bd: '#ececec', tx: '#0d0d0d', mu: '#8f8f8f', hi: '#ececec', bg: '#ffffff' };
   const bg = el('div', 'abs', world); bg.style.cssText = `left:-3000px;top:-3000px;width:8000px;height:8000px;background:${c.bg}`;
   const sb = el('div', 'sb', world); sb.style.cssText += `;background:${c.sb};border-right:1px solid ${c.bd};color:${c.tx}`;
-  const logo = el('div', 'abs', sb, MARK(16)); logo.style.cssText = `left:26px;top:18px;width:30px;height:30px;color:${c.tx}`;
+  const logo = el('div', 'abs', sb, MARK()); logo.style.cssText = `left:26px;top:18px;width:30px;height:30px;color:${c.tx}`;
   const tog = el('div', 'abs', sb, ICON('sidebar', 24, 1.8)); tog.style.cssText = `left:250px;top:21px;color:${c.mu}`;
   const items = [['pencil', 'New chat'], ['search', 'Search chats'], ['image', 'Library'], ['grid', 'GPTs']];
   const its = items.map(([i, n], k) => { const d = el('div', 'sbi', sb, ICON(i, 20, 1.9) + `<span>${n}</span>`); d.style.top = 72 + k * 42 + 'px'; return d; });
@@ -62,7 +61,7 @@ function chrome(world, dark) {
   me.style.cssText += `;left:24px;top:1012px`;
   const top = el('div', 'top', world, `<div class="model" style="color:${c.tx}">ChatGPT <span style="color:${c.mu}">${ICON('chev', 20, 2)}</span></div>
     <div class="abs row" style="right:28px;top:14px;gap:10px;color:${c.tx}"><div class="row" style="gap:8px;height:38px;padding:0 14px;border:1px solid ${c.bd};border-radius:999px;font:500 15px Inter">${ICON('share', 18, 2)}Share</div><div style="color:${c.mu}">${ICON('more', 24, 2.4)}</div></div>`);
-  return { sb, its, hs, top, c };
+  return { sb, its, hs, top, c, logo };
 }
 /* soft input box with a living gradient rim */
 function inputBox(world, x, y, w, h, dark) {
@@ -91,23 +90,6 @@ function inputBox(world, x, y, w, h, dark) {
   return { ring, rim, box, txt, ph, plus, tools, mic, send, sv, su, ss, sc, rimRender, x, y, w, h };
 }
 
-/* ===================================================== A. words (0 to 4.8) */
-const LA = el('div', 'layer', F); LA.style.background = '#fff';
-const LAw = el('div', 'abs', LA); LAw.style.cssText = 'left:0;top:0;width:1920px;height:1080px;transform-origin:960px 540px';
-const WA = Words(LAw, [
-  { w: 'stuck', t: 0.3, out: 1.8 }, { w: 'on', t: 0.9, out: 2.1 }, { w: 'your', t: 1.2, out: 2.4 },
-  { w: 'next', t: 1.5, out: 3.3 }, { w: 'big', t: 2.1, out: 3.3 }, { w: 'idea?', t: 2.4, out: 3.3, inkAt: 3.0 }], { glow: G });
-const WB = Words(LAw, [{ w: 'meet', t: 3.6, out: 4.75, inkAt: 4.2 }], { glow: G });
-[...WA.words, ...WB.words].forEach((w) => cue(w.t, 'word'));
-
-/* ===================================================== B. mark, glow flood (4.8 to 8.1) */
-const LB = el('div', 'layer', F);
-const ball = el('div', 'abs', LB); ball.style.cssText = `left:660px;top:240px;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle, ${G} 0%, ${G} 36%, ${rgba(G, 0.55)} 50%, ${rgba(G, 0)} 70%)`;
-const mark = el('div', 'abs', LB, MARK(11)); mark.style.cssText = 'left:810px;top:390px;width:300px;height:300px;color:' + G;
-const mkB = mark.querySelector('.mk-b'), mkS = mark.querySelector('.mk-s');
-let mkLen = 0;
-cue(4.95, 'draw'); cue(5.7, 'sparkle'); cue(6.15, 'riser', { d: 1.05 }); cue(7.2, 'impact');
-
 /* ===================================================== C/D. home UI (7.2 to 14.65) */
 const PH = el('div', 'persp', F), CH = el('div', 'cam', PH);
 const chH = chrome(CH, false);
@@ -129,7 +111,7 @@ const CURH = Cursor(CH, [
 cue(10.8, 'click'); cue(14.4, 'click'); cue(14.42, 'send'); cue(10.2, 'move');
 const caretX = (t) => 728 + tw(P1.slice(0, count(t, T1)), FONT20);
 const camH = smooth(kcam([
-  [7.2, { cx: 1110, cy: 520, z: 2.5, rx: 26, ry: -12, rz: -6 }], [9.5, { cx: 1040, cy: 548, z: 1.2, rx: 0, ry: 0, rz: 0 }, E.outExpo],
+  [6.0, { cx: 960, cy: 540, z: 1, rx: 0, ry: 0, rz: 0 }], [7.25, { cx: 960, cy: 540, z: 1 }], [9.5, { cx: 1040, cy: 548, z: 1.2, rx: 0, ry: 0, rz: 0 }, E.inOut],
   [10.2, { cx: 1010, cy: 536, z: 1.27, ry: 2 }, E.inOut], [10.76, { cx: 870, cy: 524, z: 1.85, ry: 4, rz: 0.6 }, E.inOut5], [11.05, { cx: 862, cy: 524, z: 1.86 }, E.lin],
   [13.6, { cx: 1080, cy: 528, z: 1.85, ry: -3, rz: -0.4 }, E.lin], [14.25, { cx: 1390, cy: 548, z: 1.7, ry: -5, rz: 0 }, E.inOut5],
   [14.42, { cx: 1392, cy: 548, z: 1.74 }], [14.66, { cx: 1330, cy: 1500, z: 1.35, rx: -10 }, E.inExpo]]), 0.06);
@@ -270,28 +252,9 @@ const VTXT = 'Neon Nights: where the city hums and the crowd sings back.';
 const flash = el('div', 'abs', F); flash.style.cssText = 'inset:0;background:#fff;opacity:0;z-index:20;pointer-events:none';
 cue(31.35, 'riser', { d: 0.75 }); cue(32.1, 'impact');
 
-/* ===================================================== I. outro (32.1 to 41.4) */
-const LO = el('div', 'layer', F); LO.style.background = '#fff';
-const LOw = el('div', 'abs', LO); LOw.style.cssText = 'left:0;top:0;width:1920px;height:1080px;transform-origin:960px 540px';
-const WO = [
-  Words(LOw, [{ w: 'ChatGPT', t: 32.1, out: 33.55, inkAt: 32.9, size: 170 }], { glow: G, size: 170 }),
-  Words(LOw, [{ w: 'Ask', t: 33.9, out: 35.35 }, { w: 'anything.', t: 34.2, out: 35.35, inkAt: 34.9 }], { glow: G }),
-  Words(LOw, [{ w: 'Make', t: 35.7, out: 37.15 }, { w: 'anything.', t: 36.0, out: 37.15, inkAt: 36.7 }], { glow: G }),
-  Words(LOw, [{ w: 'Learn', t: 37.5, out: 38.95 }, { w: 'anything.', t: 37.8, out: 38.95, inkAt: 38.5 }], { glow: G }),
-];
-WO.forEach((w) => w.words.forEach((q) => cue(q.t, 'word')));
-const lock = el('div', 'abs row', LO); lock.style.cssText = 'left:0;width:1920px;top:470px;height:140px;justify-content:center;gap:34px';
-const lmark = el('div', '', lock, MARK(13)); lmark.style.cssText = 'width:140px;height:140px;color:' + INK;
-const lmB = lmark.querySelector('.mk-b'), lmS = lmark.querySelector('.mk-s');
-const ltxt = el('div', '', lock); ltxt.style.cssText = `font:700 128px 'Inter Display';letter-spacing:-.04em;color:${INK};white-space:nowrap`;
-const lch = 'ChatGPT'.split('').map((ch) => { const s = el('span', '', ltxt, ch); s.style.display = 'inline-block'; return s; });
-cue(39.3, 'draw'); cue(39.75, 'final');
-
 /* ===================================================== layout once fonts and photos are in */
 let laidOut = false;
 function layoutAll() {
-  mkLen = mkB.getTotalLength();
-  attr(mkB, 'stroke-dasharray', mkLen); attr(lmB, 'stroke-dasharray', mkLen);
   // library masonry using natural photo sizes
   const colH = colY.map((y) => y - 120);
   tiles.forEach((q) => {
@@ -326,52 +289,24 @@ function render(t) {
   if (!laidOut) layoutAll();
   let vel = [0, 0];
 
-  /* A + I words share a gentle push in */
-  if (show(LA, t < 4.95)) {
-    let punch = 0;
-    [...WA.words, ...WB.words].forEach((w) => (punch += 0.025 * kick(t - w.t, 2.6, 0.45)));
-    S(LAw, 'transform', `scale(${(1 + 0.08 * (t / 4.8) + punch).toFixed(4)}) rotate(${(noise1(t * 0.3, 4) * 1.2).toFixed(3)}deg)`);
-    WA.render(t); WB.render(t);
-  }
-
-  /* B mark and green flood */
-  if (show(LB, t >= 4.75 && t < 8.2)) {
-    S(LB, 'background', '#fff');
-    const d = E.inOut(seg(t, 4.95, 5.9));
-    attr(mkB, 'stroke-dashoffset', (mkLen * (1 - d)).toFixed(1));
-    const sp = spring(t - 5.68, 2.6, 0.32);
-    attr(mkS, 'style', `transform-origin:100px 94px;transform:scale(${sp.toFixed(3)}) rotate(${((1 - sp) * -90).toFixed(1)}deg)`);
-    const fl = seg(t, 6.6, 7.0);
-    S(mark, 'color', mix(G, '#ffffff', fl));
-    const gl = 10 + 40 * E.in(seg(t, 5.6, 6.6));
-    const sc = 1 + 0.12 * E.inOut(seg(t, 5.8, 7.2)) + 0.05 * kick(t - 5.68, 3, 0.4);
-    S(mark, 'filter', `drop-shadow(0 0 ${gl.toFixed(1)}px ${rgba(G, 0.9 * (1 - fl))}) drop-shadow(0 0 ${(gl * 2.2).toFixed(1)}px ${rgba(G, 0.5 * (1 - fl))})`);
-    S(mark, 'transform', `scale(${sc.toFixed(4)}) rotate(${(noise1(t * 0.4, 8) * 2).toFixed(2)}deg)`);
-    S(mark, 'opacity', (1 - seg(t, 7.15, 7.32)).toFixed(3));
-    const bs = 0.02 + 11 * E.in(seg(t, 6.15, 7.2));
-    S(ball, 'transform', `scale(${bs.toFixed(4)})`);
-    show(ball, t > 6.15);
-  }
-
   /* C/D home */
-  if (show(PH, t >= 7.15 && t < 14.67)) {
+  if (show(PH, t >= 5.9 && t < 14.67)) {
     const c = camHome(t);
     S(CH, 'transform', camT(c));
     if (t < 14.42) vel = camVel(camHome, t);
     else vel = camVel(camHome, t);
-    const R = 2600 * E.inOut(seg(t, 7.2, 8.15));
-    S(PH, 'webkitMaskImage', t < 8.15 ? `radial-gradient(circle at 960px 540px, #000 ${Math.max(0, R - 90).toFixed(0)}px, transparent ${(R + 60).toFixed(0)}px)` : 'none');
+    S(chH.logo, 'opacity', t >= 7.2 ? '1' : '0');
     // entrances
-    chH.its.forEach((d, i) => { const p = E.outExpo(seg(t, 7.3 + i * 0.06, 8.1 + i * 0.06)); S(d, 'opacity', p.toFixed(3)); S(d, 'transform', `translateX(${((1 - p) * -24).toFixed(1)}px)`); });
-    chH.hs.forEach((d, i) => { const p = E.outExpo(seg(t, 7.4 + i * 0.045, 8.2 + i * 0.045)); S(d, 'opacity', p.toFixed(3)); S(d, 'transform', `translateX(${((1 - p) * -24).toFixed(1)}px)`); });
-    headWords.forEach((s, i) => { const p = E.outExpo(seg(t, 7.32 + i * 0.1, 8.0 + i * 0.1)); S(s, 'opacity', p.toFixed(3)); S(s, 'filter', p < 0.99 ? `blur(${((1 - p) * 12).toFixed(1)}px)` : 'none'); S(s, 'transform', `translateY(${((1 - p) * 18).toFixed(1)}px)`); });
-    const ip = spring(t - 7.22, 1.8, 0.5);
+    chH.its.forEach((d, i) => { const p = E.outExpo(seg(t, 6.3 + i * 0.06, 7.1 + i * 0.06)); S(d, 'opacity', p.toFixed(3)); S(d, 'transform', `translateX(${((1 - p) * -24).toFixed(1)}px)`); });
+    chH.hs.forEach((d, i) => { const p = E.outExpo(seg(t, 6.4 + i * 0.045, 7.2 + i * 0.045)); S(d, 'opacity', p.toFixed(3)); S(d, 'transform', `translateX(${((1 - p) * -24).toFixed(1)}px)`); });
+    headWords.forEach((s, i) => { const p = E.outExpo(seg(t, 6.32 + i * 0.1, 7.0 + i * 0.1)); S(s, 'opacity', p.toFixed(3)); S(s, 'filter', p < 0.99 ? `blur(${((1 - p) * 12).toFixed(1)}px)` : 'none'); S(s, 'transform', `translateY(${((1 - p) * 18).toFixed(1)}px)`); });
+    const ip = spring(t - 6.25, 1.8, 0.5);
     [IH.box, IH.ring, IH.rim].forEach((e) => S(e, 'transform', `scale(${(0.86 + 0.14 * ip).toFixed(4)})`));
     S(IH.box, 'opacity', clamp(ip * 2).toFixed(3));
-    chips.forEach((c2, i) => { const p = spring(t - 7.75 - i * 0.07, 2.4, 0.42); S(c2, 'opacity', clamp(p * 1.5).toFixed(3)); S(c2, 'transform', `translateY(${((1 - p) * 26).toFixed(1)}px) scale(${(0.9 + 0.1 * p).toFixed(3)})`); });
+    chips.forEach((c2, i) => { const p = spring(t - 6.75 - i * 0.07, 2.4, 0.42); S(c2, 'opacity', clamp(p * 1.5).toFixed(3)); S(c2, 'transform', `translateY(${((1 - p) * 26).toFixed(1)}px) scale(${(0.9 + 0.1 * p).toFixed(3)})`); });
     // focus, typing, send
     const focus = E.out(seg(t, 10.8, 11.1));
-    IH.rimRender(t, seg(t, 7.3, 8.0), focus);
+    IH.rimRender(t, seg(t, 6.3, 7.0), focus);
     S(IH.ph, 'opacity', (1 - E.out(seg(t, 10.98, 11.06))).toFixed(3));
     S(IH.ph, 'transform', `translateY(${(-6 * E.out(seg(t, 10.98, 11.1))).toFixed(1)}px)`);
     const n = typed(IH.txt, P1, T1, t, { caretFrom: 10.82, caretTo: 14.4 });
@@ -516,78 +451,116 @@ function render(t) {
   }
   S(flash, 'opacity', (t < 31.9 ? 0 : t < 32.1 ? E.in(seg(t, 31.9, 32.1)) : 1 - E.out(seg(t, 32.1, 32.6))).toFixed(3));
 
-  /* I outro */
-  if (show(LO, t >= 32.05)) {
-    let punch = 0;
-    WO.forEach((w) => w.words.forEach((q) => (punch += 0.03 * kick(t - q.t, 2.6, 0.45))));
-    S(LOw, 'transform', `scale(${(1 + 0.05 * seg(t, 32.1, 39.2) + punch).toFixed(4)}) rotate(${(noise1(t * 0.3, 14) * 1.0).toFixed(3)}deg)`);
-    WO.forEach((w) => w.render(t));
-    const on = show(lock, t >= 39.25);
-    if (on) {
-      attr(lmB, 'stroke-dashoffset', (mkLen * (1 - E.inOut(seg(t, 39.3, 39.85)))).toFixed(1));
-      const sp = spring(t - 39.72, 2.6, 0.32);
-      attr(lmS, 'style', `transform-origin:100px 94px;transform:scale(${sp.toFixed(3)}) rotate(${((1 - sp) * -90).toFixed(1)}deg)`);
-      lch.forEach((s, i) => {
-        const p = E.outExpo(seg(t, 39.45 + i * 0.05, 40.0 + i * 0.05));
-        S(s, 'opacity', p.toFixed(3)); S(s, 'filter', p < 0.99 ? `blur(${((1 - p) * 16).toFixed(1)}px)` : 'none');
-        S(s, 'transform', `translateY(${((1 - p) * 30).toFixed(1)}px)`);
-      });
-      const g = 1 - E.inOut(seg(t, 39.9, 40.5));
-      S(ltxt, 'color', mix(G, INK, 1 - g)); S(lmark, 'color', mix(G, INK, 1 - g));
-      S(ltxt, 'textShadow', g > 0.01 ? `0 0 12px ${rgba(G, 0.8 * g)}, 0 0 40px ${rgba(G, 0.6 * g)}, 0 0 90px ${rgba(G, 0.4 * g)}` : 'none');
-      S(lmark, 'filter', g > 0.01 ? `drop-shadow(0 0 16px ${rgba(G, 0.8 * g)})` : 'none');
-      S(lock, 'transform', `scale(${(1 + 0.05 * seg(t, 39.3, 41.4) + 0.03 * kick(t - 39.75, 2.4, 0.4)).toFixed(4)})`);
-      S(lock, 'opacity', (1 - E.inOut(seg(t, 40.75, 41.35))).toFixed(3));
-    }
-  }
-
   mb(vel[0], vel[1]);
 }
 
-/* ===================================================== J. which model is the strongest (inserted at 32.1) */
+/* ===================================================== v3: opener, montage, model tour, end card, film look, narration */
 const INS = 32.1;
+// the old intro and outro are gone, so are their sound cues; the new parts bring their own
+for (let i = CUES.length - 1; i >= 0; i--) if (CUES[i].t <= 7.2 + 1e-6 || CUES[i].t >= INS - 1e-6) CUES.splice(i, 1);
+
+const OPN = Opener(F, {
+  bg: '#ffffff', bg2: '#ffffff', ink: INK, accent: G,
+  lines: [['Every', 'big', 'idea'], ['starts', 'with', 'a', 'question.']], lineY: [372, 528], accentWord: [1, 3],
+  headFont: "800 132px 'Inter Display', Inter, sans-serif", headTrack: '-.04em',
+  logo: LOGO('openai', { outline: 0.32 }), logoColor: INK, logoSize: 250,
+  wordmark: 'ChatGPT', wordFont: "700 150px 'Inter Display', Inter, sans-serif", wordTrack: '-.045em', wordColor: INK,
+  spin: -60,
+  target: (t) => { const c = camHome(t); const p = proj(c, 41, 33); return [p[0], p[1], 30 * c.z]; },
+});
+
+const FT = Feats(F, {
+  bg: '#050706', accent: G, accent2: '#2f6bff', flare: '#7dffd2', ink: '#f5f5f5', mute: '#a3a3a3', flash: '#ffffff',
+  kicker: 'BEYOND THE CHAT', title: 'A few things you might not know.',
+  titleCardFont: "800 104px 'Inter Display', Inter, sans-serif",
+  shotTitleFont: "800 74px/80px 'Inter Display', Inter, sans-serif",
+  ui: { bg: '#ffffff', ink: '#0d0d0d', line: '#ececec', user: '#f1f1f1', mark: MARK(), name: 'ChatGPT', btn: '#0d0d0d', btnInk: '#ffffff', cite: '#0b7f63' },
+  seg: 18.4,
+  shots: [
+    { kind: 'photo', from: 2.4, to: 5.6, kicker: 'VISION', title: 'Ask about<br>any photo.', titleH: 178, sub: 'Snap it, ask it. It understands what it sees.',
+      img: 'img/g20.jpg', imgPos: '50% 40%', box: [140, 70, 330, 400], tag: 'Beagle', q: 'What breed is this?',
+      a: 'That looks like a Beagle: a tricolor coat, long floppy ears and a very friendly face.' },
+    { kind: 'research', from: 5.6, to: 10.1, kicker: 'DEEP RESEARCH', title: 'Research that<br>shows its sources.', titleH: 178, sub: 'It reads dozens of sources, then writes you a cited report.',
+      total: 34, reportAt: 1.75, wps: 20, report: 'Heat pump or gas boiler: what does it really cost to run?',
+      sources: ['National energy prices, 2026', 'Study of heat pump efficiency', 'Survey of 4,000 households', 'Installer price guide', 'Utility tariff tables', 'Government grant rules', 'Independent field trial', 'Climate data by region'],
+      body: 'In many homes, a heat pump costs less to run than a gas boiler [1][2], but it costs more to install [3]. Grants can cover part of that gap [4], so the payback time depends on where you live [5].' },
+    { kind: 'browser', from: 10.1, to: 15.2, kicker: 'AGENT MODE', title: 'It can get<br>things done.', titleH: 178, sub: 'Its own browser for the busywork. You keep the final say.',
+      addr: 'Northline Rail, tickets', status: 'Agent is working', site: 'NORTHLINE RAIL', page: 'Find a train', siteInk: '#1d3b5c',
+      fields: [['From', 'Boston'], ['To', 'New York'], ['Date', 'Fri, Dec 19']], cta: 'Search trains', t0: 0.55, step: 0.62,
+      stepsTitle: 'AGENT STEPS', steps: ['Opened the booking site', 'Filled in your trip', 'Picked the 9:15 train', 'Waiting for your OK'],
+      confirm: 'Found the 9:15 train. Book it?', yes: 'Book it', no: 'Not now' },
+    { kind: 'translate', from: 15.2, to: 18.4, kicker: 'VOICE', title: 'Translate,<br>out loud.', titleH: 178, sub: 'Talk naturally. It speaks for you, both ways.',
+      langs: ['Spanish', 'English'], orb: ['#2f7bff', '#9fd0ff', '#0a2f9e'],
+      lines: [['THEY SAID, IN SPANISH', '¿Dónde está la estación de tren más cercana?', 'Where is the nearest train station?', 0.35],
+              ['YOU SAID, IN ENGLISH', 'Two streets down, on your left.', 'A dos calles, a tu izquierda.', 1.75]] },
+  ],
+});
+
 const CMP = Compare(F, {
   bg: '#070707', accent: G, hi: '#7dffd2', ink: '#f4f4f4', mute: '#9a9a9a',
   glass: '#141615', glass2: '#232625', side: '#0b0c0c', side2: '#181a19',
   ignite: 'linear-gradient(180deg, #ffffff 0%, #d4fff0 36%, #62e4ba 70%, #10a37f 100%)', ignInk: '#05110d',
-  badge: 'linear-gradient(90deg, #ffffff, #c9ffec)', badgeInk: '#05110d',
-  flash: '#ffffff', family: 'GPT‑6', mark: MARK(16),
-  nameFont: "700 60px 'Inter Display', Inter, sans-serif",
-  capFont: "600 40px 'Inter Display', Inter, sans-serif",
-  wordFont: "'Inter Display', Inter, sans-serif", wordWeight: 800, wordSize: 106,
-  question: [{ w: 'Which', t: 0.2, out: 1.66 }, { w: 'one', t: 0.38, out: 1.68 }, { w: 'is', t: 0.56, out: 1.7 }, { w: 'the', t: 0.7, out: 1.72 }, { w: 'strongest?', t: 0.86, out: 1.74, inkAt: 1.3 }],
-  picker: { bg: '#2f2f2f', border: '#454545', ink: '#ececec', mute: '#a3a3a3', hover: '#3e3e3e', title: 'Choose a model', checked: 1, prefix: 'GPT‑6 ' },
+  flash: '#ffffff', family: 'GPT‑6', mark: MARK(),
+  nameFont: "700 60px 'Inter Display', Inter, sans-serif", cardNameFont: "800 112px 'Inter Display', Inter, sans-serif",
+  bestFont: "600 36px/46px 'Inter Display', Inter, sans-serif", capFont: "600 42px 'Inter Display', Inter, sans-serif",
+  picker: { bg: '#2f2f2f', border: '#454545', ink: '#ececec', mute: '#a3a3a3', hover: '#3e3e3e', title: 'Choose a model', checkedModel: 1, prefix: 'GPT‑6 ' },
   models: [
-    { name: 'Luna', desc: 'Fastest, for quick everyday tasks', tag: 'Fast and light. Built for volume.', power: 0.62, speed: 1, cost: 1, h: 420, chip: 'Fastest' },
-    { name: 'Sol', desc: 'Great for everyday work', tag: 'Everyday work, strong reasoning.', power: 0.84, speed: 0.72, cost: 2, h: 590, chip: 'Everyday pick' },
-    { name: 'Astra', desc: 'Most powerful, for the hardest problems', tag: 'Most powerful. For the hardest problems.', power: 1, speed: 0.42, cost: 4, h: 760, chip: 'STRONGEST' },
+    { name: 'Luna', desc: 'Fastest, for quick everyday tasks', tag: 'Fast and light. Built for volume.', best: 'Quick everyday tasks, at high volume.', power: 0.62, cost: 1, h: 420, chip: 'Fastest' },
+    { name: 'Sol', desc: 'Great for everyday work', tag: 'Everyday work, strong reasoning.', best: 'Everyday work that needs real reasoning.', power: 0.84, cost: 2, h: 590, chip: 'Everyday pick' },
+    { name: 'Astra', desc: 'Most powerful, for the hardest problems', tag: 'Most powerful. For the hardest problems.', best: 'Your hardest, most important problems.', power: 1, cost: 4, h: 760, chip: 'Most powerful' },
   ],
+  priceNote: 'relative API price', note: 'Roles as described by OpenAI. Tower height shows the tier, not a test score.',
   xs: [-480, 0, 480], w: 330, d: 200,
-  pickAt: 1.8, hoverAt: 2.45, hoverStep: 0.4, raceAt: 4.55, durs: [0.6, 1.1, 1.75],
-  cap1: 'Same prompt. Three models.', cap2: 'The strongest: <b>GPT‑6 Astra</b>',
+  seg: 14.4, pickAt: 0.3, hoverAt: 0.85, hoverStep: 0.25, clickAt: 2.0, riseAt: 2.4,
+  tour: [[3.0, 6.1], [6.1, 9.05], [9.05, 12.35]], tourZ: 0.95,
+  capEnd: 'Pick the one that <b>fits the job.</b>',
 });
-const SEGL = CMP.SEG;
-// everything from the insert point on moves later; the old impact becomes the hit into the outro
-CUES.forEach((c) => { if (c.t >= INS - 1e-6) c.t = +(c.t + SEGL).toFixed(4); });
-cue(INS, 'impact'); cue(INS, 'cmp', { d: SEGL });
-CMP.cues.forEach(([u, k, o]) => cue(INS + u, k, o));
+
+const END = Endcard(F, {
+  bg: '#ffffff', bg2: '#ffffff', ink: INK, accent: G, logo: LOGO('openai', { outline: 0.3 }), logoColor: INK,
+  wordmark: 'ChatGPT', wordFont: "700 120px 'Inter Display', Inter, sans-serif", wordTrack: '-.045em', spin: -40,
+  prompt: 'Show me something new', placeholder: 'Ask anything',
+  box: { bg: '#ffffff', border: '#e3e3e3', ink: INK, mute: '#8f8f8f', font: '400 26px Inter', radius: 43, sendBg: INK, sendInk: '#ffffff', sendRadius: 999 },
+});
+
+const T_F = INS, T_C = T_F + FT.SEG, T_E = T_C + CMP.SEG;
+const CIN = Cine(F, {
+  grain: 0.07, vignette: 0.12, bars: [[-1, 6.9], [T_F - 0.15, T_C - 0.05], [T_E - 0.2, 999]],
+  credit: { at: T_E + 3.0, text: 'Independent fan film. Not affiliated with or endorsed by OpenAI. ChatGPT and the OpenAI logo are trademarks of OpenAI.' },
+});
+
+OPN.cues.forEach(([t, k, o]) => cue(t, k, o));
+cue(T_F, 'impact'); cue(T_F, 'feats', { d: FT.SEG }); cue(T_C, 'cmp', { d: CMP.SEG }); cue(T_E, 'endcard', { d: END.DUR });
+FT.cues.forEach(([u, k, o]) => cue(T_F + u, k, o));
+CMP.cues.forEach(([u, k, o]) => cue(T_C + u, k, o));
+END.cues.forEach(([u, k, o]) => cue(T_E + u, k, o));
+// narration (keys match tools/vo.py)
+[[0.55, 'i1'], [4.75, 'i2'], [7.75, 'home'], [11.3, 'type'], [15.1, 'gen'], [19.85, 'save'], [21.95, 'lib'], [25.1, 'code'], [29.35, 'voice'],
+ [T_F + 0.45, 'f0'], [T_F + 2.65, 'f1'], [T_F + 5.8, 'f2'], [T_F + 10.3, 'f3'], [T_F + 15.4, 'f4'],
+ [T_C + 0.6, 'c0'], [T_C + 3.2, 'c1'], [T_C + 6.25, 'c2'], [T_C + 9.2, 'c3'], [T_C + 12.55, 'c4'], [T_E + 0.4, 'o1'], [T_E + 1.6, 'o2']]
+  .forEach(([t, k]) => cue(t, 'vo', { key: k }));
 CUES.sort((a, b) => a.t - b.t);
+
 const render0 = render;
-const onGrid = (x) => (Math.abs(x * 60 - Math.round(x * 60)) < 1e-6 ? Math.round(x * 60) / 60 : x);
 function renderAll(t) {
-  if (t < INS) { CMP.render(-1); render0(t); }
-  else if (t < INS + SEGL) { render0(INS); const v = CMP.render(t - INS); mb(v[0], v[1]); }
-  else { CMP.render(-1); render0(onGrid(t - SEGL)); }
+  if (t < T_F) { render0(t); OPN.render(t); } else OPN.render(1e9);
+  const fv = FT.render(t - T_F), cv = CMP.render(t - T_C);
+  END.render(t >= T_E ? t - T_E : -1);
+  if (t >= T_F && t < T_C) mb(fv[0], fv[1]);
+  else if (t >= T_C && t < T_E) mb(cv[0], cv[1]);
+  else if (t >= T_E) mb(0, 0);
+  CIN.render(t);
 }
 
 window.CUES = CUES;
-window.DUR = +(DUR + SEGL).toFixed(3);
+window.DUR = +(T_E + END.DUR).toFixed(3);
 window.render = renderAll;
 window.ready = (async () => {
   await document.fonts.ready;
   await Promise.all([...document.images].map((im) => im.decode().catch(() => {})));
+  await Promise.all(['img/g20.jpg'].map((src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); }));
   layoutAll();
-  render0(0);
+  renderAll(0);
   return true;
 })();
 </script></body></html>
